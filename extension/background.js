@@ -46,7 +46,7 @@ function transact(change = () => {}) {
     if (refusal) throw refusal;
   });
   queue = run.catch((error) => {
-    if (!(error instanceof RuleError)) console.error('Breakwater:', error);
+    if (!(error instanceof RuleError)) console.error('Drystone:', error);
   });
   return run;
 }
@@ -97,7 +97,7 @@ async function creditElapsed(state, now) {
 async function currentCursor(state, now) {
   const [presence, tab] = await Promise.all([chrome.idle.queryState(IDLE_SECONDS), focusedTab()]);
   // Watching a video looks idle to Chrome, so an audible tab still counts.
-  const watching = tab && !tab.incognito && (presence === 'active' || (presence === 'idle' && tab.audible));
+  const watching = state.settings.tracking && tab && !tab.incognito && (presence === 'active' || (presence === 'idle' && tab.audible));
   const host = watching ? hostOf(tab.url) : null;
   return {
     at: now,
@@ -202,12 +202,12 @@ const actions = {
     state.thoughts = state.thoughts.filter((thought) => thought.id !== id);
   },
 
-  clearHistory(state, now) {
-    // Today's time is what limits are measured against, so clearing it would undo them.
+  deleteEverything(state, now) {
+    // Today's time is what limits are measured against, so wiping it would undo them.
     if (freezingSession(state, now) || reachedLimits(state, now).length) {
-      throw new RuleError("History can't be deleted during a Steady or Locked session, or after reaching a limit.");
+      throw new RuleError("You can't delete data during a Steady or Locked session, or after reaching a limit today.");
     }
-    state.days = {};
+    Object.assign(state, structuredClone(DEFAULT_STATE));
   },
 };
 
@@ -224,7 +224,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     () => respond({ ok: true }),
     (error) => respond({
       ok: false,
-      message: error instanceof RuleError ? error.message : 'Something went wrong. Reload Breakwater and try again.',
+      message: error instanceof RuleError ? error.message : 'Something went wrong. Reload Drystone and try again.',
     }),
   );
   return true; // Keeps the channel open for the async response.
@@ -237,7 +237,7 @@ const refresh = () => { transact().catch(() => {}); };
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   refresh();
-  if (reason === 'install') chrome.runtime.openOptionsPage();
+  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('ui/welcome.html') });
 });
 chrome.runtime.onStartup.addListener(refresh);
 chrome.alarms.onAlarm.addListener(refresh);
