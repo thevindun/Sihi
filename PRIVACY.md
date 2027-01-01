@@ -31,7 +31,6 @@ Only to show you your day, your focus score and your limits. It is never sold, s
 | `idle` | To stop timing when you step away |
 | `notifications` | To tell you when a session finishes |
 | `scripting` | To run Sihi only on the sites you switch on |
-| YouTube, X and Reddit | To ask its question in place of the feed |
 | The 14 sites with feeds | To cover the feed. Switch any of them off under Feeds, and Sihi stops running there |
 
 ## Changes and questions
