@@ -2,7 +2,8 @@ import { PASS_MINUTES, PASSES_PER_DAY } from '../lib/defaults.js';
 import { clockTime, decide } from '../lib/engine.js';
 import { getDay } from '../lib/history.js';
 import { hostOf } from '../lib/sites.js';
-import { attempt, countdown, h, region, sessionWall, thoughtForm, watchState } from './shared.js';
+import { attempt, countdown, h, region, sessionScene, thoughtForm, watchState } from './shared.js';
+import { scene } from './art.js';
 
 const url = decodeURIComponent(location.hash.slice(1));
 // Checked because anyone can edit the address bar: only real web pages may be opened from here.
@@ -71,7 +72,10 @@ function passControls(left) {
 }
 
 const drawMessage = region(document.getElementById('message'), message);
-const drawStones = region(document.getElementById('stones'), ({ session }) => session && sessionWall(session));
+const drawScene = region(document.getElementById('scene'), ({ session }) => {
+  const size = { width: 1200, height: 340, wallHeight: 112 };
+  return session ? sessionScene(session, size) : scene(size);
+});
 
 let state;
 function draw() {
@@ -80,7 +84,7 @@ function draw() {
   const passesLeft = Math.max(0, PASSES_PER_DAY - getDay(state.days, now).passes.length);
   drawMessage({ block, passesLeft });
   // The minute makes the wall redraw as stones are laid.
-  drawStones({ session: block?.session, minute: Math.floor(now / 60_000) });
+  drawScene({ session: block?.session, minute: Math.floor(now / 60_000) });
 }
 
 await watchState((next) => {

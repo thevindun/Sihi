@@ -1,5 +1,6 @@
 /** Small helpers shared by the popup, the dashboard and the blocked page. */
 import { DEFAULT_STATE, DIFFICULTIES } from '../lib/defaults.js';
+import { scene } from './art.js';
 
 export const STONE_MINUTES = 5;
 
@@ -11,14 +12,12 @@ export const DIFFICULTY_TEXT = {
 
 export const MODE_TEXT = {
   off: { name: 'Off', hint: 'Nothing is changed.' },
-  calm: { name: 'Calm', hint: 'No Shorts, Reels or suggestions.' },
-  strict: { name: 'Strict', hint: 'The home feed is hidden too.' },
+  calm: { name: 'Calm', hint: 'No Shorts, autoplay or suggestions.' },
+  strict: { name: 'Strict', hint: 'The home feed becomes a question: what did you come for?' },
   essentials: { name: 'Essentials', hint: 'Only search, messages and what you open on purpose.' },
 };
 
-export const SITE_NAMES = {
-  youtube: 'YouTube', instagram: 'Instagram', x: 'X', facebook: 'Facebook', reddit: 'Reddit',
-};
+export const SITE_NAMES = { youtube: 'YouTube', x: 'X', reddit: 'Reddit' };
 
 /** Builds an element. Text always goes in as text, never as HTML. */
 export function h(tag, props = {}, ...children) {
@@ -39,7 +38,7 @@ export const loadState = () => chrome.storage.local.get(structuredClone(DEFAULT_
 /** Asks the service worker to do something. Throws with a message meant for the person. */
 export async function send(action, payload) {
   const reply = await chrome.runtime.sendMessage({ action, payload });
-  if (!reply?.ok) throw new Error(reply?.message ?? 'Breakwater is not responding. Reload the extension.');
+  if (!reply?.ok) throw new Error(reply?.message ?? 'Drystone is not responding. Reload the extension.');
 }
 
 /** Runs an action and shows any refusal in `output`. Returns whether it worked. */
@@ -92,14 +91,10 @@ export const scopeOptions = [
   { value: 'allow', name: 'Allow only my list' },
 ];
 
-export function wall(stones, laid) {
-  return h('div', { class: 'wall', role: 'img', 'aria-label': `${laid} of ${stones} stones laid` },
-    Array.from({ length: stones }, (_, index) => h('i', { class: index < laid ? 'stone laid' : 'stone' })));
-}
-
-export function sessionWall({ start, end }, now = Date.now()) {
+/** The wall for a session, as tall and wide as `size` says. */
+export function sessionScene({ start, end }, size) {
   const stoneMs = STONE_MINUTES * 60_000;
-  return wall(Math.ceil((end - start) / stoneMs), Math.floor((now - start) / stoneMs));
+  return scene({ ...size, count: Math.ceil((end - start) / stoneMs), laid: Math.floor((Date.now() - start) / stoneMs) });
 }
 
 export function formatDuration(seconds) {

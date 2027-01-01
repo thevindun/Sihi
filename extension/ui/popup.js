@@ -4,8 +4,9 @@ import { focusScore, getDay, sum } from '../lib/history.js';
 import { findMatch, hostOf } from '../lib/sites.js';
 import {
   DIFFICULTY_TEXT, MODE_TEXT, SITE_NAMES, attempt, choices, countdown, difficultyOptions, formatDuration, h,
-  region, scopeOptions, sessionWall, thoughtForm, watchState,
+  region, scopeOptions, sessionScene, thoughtForm, watchState,
 } from './shared.js';
+import { scene } from './art.js';
 import '../content/rules.js';
 
 const LENGTHS = [25, 50, 90];
@@ -16,7 +17,7 @@ $('thought').append(thoughtForm());
 
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const host = hostOf(tab?.url ?? '');
-const feedSite = host && globalThis.BreakwaterRules.siteForHost(host);
+const feedSite = host && globalThis.DrystoneRules.siteForHost(host);
 
 // Start a session ---------------------------------------------------------------
 
@@ -66,7 +67,6 @@ function runningSession({ session, readyAt }) {
   return [
     h('p', { class: 'intention' }, session.intention),
     h('p', { class: 'timer' }, countdown(session.end)),
-    sessionWall(session),
     endControls(session, readyAt),
   ];
 }
@@ -115,15 +115,21 @@ function siteControls({ settings, frozen }) {
 }
 
 const drawSession = region($('session'), (data) => (data ? runningSession(data) : startForm()));
+const drawScene = region($('scene'), ({ session }) => {
+  const size = { width: 360, height: 112 };
+  return session ? sessionScene(session, size) : scene(size);
+});
 const drawSite = region($('site'), siteControls);
 const drawToday = region($('today'), ({ score, focus }) => h('p', {},
   `${formatDuration(focus)} focused today. `,
-  score === null ? 'Your focus score appears after 5 minutes of browsing.' : `Focus score ${score}.`));
+  score === null ? '' : `Focus score ${score}.`));
 
 await watchState((state) => {
   const now = Date.now();
   const [session] = activeSessions(state, now).sort((a, b) => b.end - a.end);
   drawSession(session ? { session, readyAt: state.endRequests[session.id] ?? null } : null);
+  // The minute makes the wall redraw as stones are laid.
+  drawScene({ session, minute: Math.floor(now / 60_000) });
   drawSite({ settings: state.settings, frozen: Boolean(freezingSession(state, now)) });
   const day = getDay(state.days, now);
   drawToday({ score: focusScore(day), focus: sum(day.focus) });

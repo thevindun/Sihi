@@ -1,5 +1,6 @@
-/** The day by hour: focus as stacked stones, time on distracting sites as water beside them. */
+/** The day by hour: focus as stacked stones, time on distracting sites beside them. */
 import { STONE_MINUTES, formatDuration } from './shared.js';
+import { svg } from './art.js';
 
 const WIDTH = 760;
 const TOP = 10;
@@ -8,13 +9,6 @@ const LEFT = 44;
 const HOUR_WIDTH = (WIDTH - LEFT) / 24;
 const MINUTE_HEIGHT = (BASE - TOP) / 60;
 const BAR_WIDTH = HOUR_WIDTH / 2 - 2;
-
-function svg(tag, attributes, ...children) {
-  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-  element.append(...children);
-  return element;
-}
 
 /** Whole stones laid in an hour. The dashboard totals these, so its count matches the drawing. */
 export const stonesIn = (seconds) => Math.floor(seconds / 60 / STONE_MINUTES);
@@ -39,7 +33,7 @@ function hourGroup(hour, focusSeconds, driftSeconds) {
   const x = LEFT + hour * HOUR_WIDTH + 1;
   const stones = stonesIn(focusSeconds);
   const stoneHeight = STONE_MINUTES * MINUTE_HEIGHT;
-  const waterHeight = Math.min(60, driftSeconds / 60) * MINUTE_HEIGHT;
+  const driftHeight = Math.min(60, driftSeconds / 60) * MINUTE_HEIGHT;
   return svg('g', {},
     svg('title', {}, `${hourLabel(hour)}: ${formatDuration(focusSeconds)} focused, ${formatDuration(driftSeconds)} distracted`),
     // An invisible full-height target, so short bars are still easy to hover.
@@ -47,8 +41,8 @@ function hourGroup(hour, focusSeconds, driftSeconds) {
     ...Array.from({ length: stones }, (_, index) => svg('rect', {
       class: 'stone-mark', x, y: BASE - (index + 1) * stoneHeight + 1, width: BAR_WIDTH, height: stoneHeight - 2, rx: 3,
     })),
-    ...(waterHeight >= 1 ? [svg('rect', {
-      class: 'drift', x: x + BAR_WIDTH + 2, y: BASE - waterHeight, width: BAR_WIDTH, height: waterHeight,
+    ...(driftHeight >= 1 ? [svg('rect', {
+      class: 'drift', x: x + BAR_WIDTH + 2, y: BASE - driftHeight, width: BAR_WIDTH, height: driftHeight,
     })] : []));
 }
 

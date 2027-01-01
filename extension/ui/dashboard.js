@@ -7,6 +7,8 @@ import {
   region, scopeOptions, thoughtForm, watchState,
 } from './shared.js';
 import { hourChart, stonesIn } from './chart.js';
+import { scene } from './art.js';
+import { PRIVACY_URL, REPORT_URL } from '../lib/links.js';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TOP_SITES = 8;
@@ -25,12 +27,13 @@ function showSection() {
     $(link.hash.slice(1)).hidden = link !== current;
   }
 }
+$('report').href = REPORT_URL;
 addEventListener('hashchange', showSection);
 showSection();
 
 // Today -----------------------------------------------------------------------------
 
-function today({ day, limits }) {
+function today({ day, limits, tracking }) {
   const score = focusScore(day);
   const focus = sum(day.focus);
   const sites = Object.entries(day.sites)
@@ -40,10 +43,11 @@ function today({ day, limits }) {
   const stones = sum(day.focus.map(stonesIn));
   return [
     h('h2', {}, 'Today'),
-    score === null
-      ? h('p', {}, 'Your focus score appears after 5 minutes of browsing. Start a session from the Breakwater button in the toolbar.')
-      : h('div', { class: 'score' }, h('strong', {}, String(score)),
-        h('p', {}, 'Focus score: the share of your browsing today that was away from your blocked sites, out of 100.')),
+    h('div', { class: 'field' }, scene({ count: stones, laid: stones, width: 800, height: 190, wallHeight: 68 })),
+    score !== null && h('div', { class: 'score' }, h('strong', {}, String(score)),
+      h('p', {}, 'Focus score: the share of your browsing today that was away from your blocked sites, out of 100.')),
+    !tracking && h('p', {}, 'Site timing is off, so there is no focus score. ', h('a', { href: '#data' }, 'Turn it on under Your data.')),
+    tracking && score === null && h('p', {}, 'Your focus score appears after 5 minutes of browsing.'),
     h('div', { class: 'group' },
       h('h3', {}, `${formatDuration(focus)} focused, ${stones} ${stones === 1 ? 'stone' : 'stones'} laid`),
       hourChart(day),
@@ -64,22 +68,8 @@ function today({ day, limits }) {
     day.passes.length > 0 && h('div', { class: 'group' }, h('h3', {}, 'Visits to blocked sites'),
       h('ul', { class: 'rows' }, day.passes.map(({ host, reason, at }) => h('li', {},
         h('span', { class: 'name' }, host), h('span', {}, reason), h('span', { class: 'soft' }, clockTime(at)))))),
-    h('p', { class: 'soft' }, `Breakwater stopped ${day.blocked} ${day.blocked === 1 ? 'visit' : 'visits'} to blocked sites today. `
-      + 'Your history stays on this computer.'),
-    clearHistory(),
+    h('p', { class: 'soft' }, `Drystone stopped ${day.blocked} ${day.blocked === 1 ? 'visit' : 'visits'} to blocked sites today.`),
   ];
-}
-
-function clearHistory() {
-  const output = alertLine();
-  const button = h('button', {
-    onclick() {
-      if (button.dataset.armed) attempt(output, 'clearHistory');
-      button.dataset.armed = 'yes';
-      button.textContent = "Delete everything? This can't be undone";
-    },
-  }, 'Delete history');
-  return h('div', {}, button, output);
 }
 
 // Feeds -----------------------------------------------------------------------------
@@ -119,7 +109,7 @@ function sites({ settings, frozen }) {
       title: 'Allowed in "Allow only my list" sessions', key: 'allowList', domains: settings.allowList, frozen,
       empty: 'No sites yet. Add the ones you work with to use these sessions.',
     }),
-    limitList(settings.limits, frozen),
+    limitList(settings, frozen),
   ];
 }
 
@@ -144,12 +134,13 @@ function siteList({ title, key, domains, empty, frozen }) {
     }, input, h('button', { disabled: frozen }, 'Add site'), output));
 }
 
-function limitList(limits, frozen) {
+function limitList({ limits, tracking }, frozen) {
   const output = alertLine();
   const save = (next) => attempt(output, 'updateSettings', { limits: next });
   const site = h('input', { type: 'text', placeholder: 'youtube.com', 'aria-label': 'Site to limit', disabled: frozen });
   const minutes = h('input', { type: 'number', min: 1, max: 1440, value: '30', 'aria-label': 'Minutes a day', disabled: frozen });
   return h('div', { class: 'group' }, h('h3', {}, 'Daily limits'),
+    !tracking && h('p', {}, 'Limits need site timing. ', h('a', { href: '#data' }, 'Turn it on under Your data.')),
     h('p', { class: 'soft' }, "Once you reach a limit, the site is blocked until midnight and the limit can't be raised that day."),
     h('ul', { class: 'rows' }, Object.entries(limits).map(([domain, value]) => h('li', {},
       h('span', { class: 'name' }, domain), h('span', {}, `${value} min a day`),
@@ -236,11 +227,47 @@ function thoughts(items) {
   ];
 }
 
+// Your data --------------------------------------------------------------------------------------
+
+function yourData({ settings, frozen }) {
+  const output = alertLine();
+  return [
+    h('h2', {}, 'Your data'),
+    h('label', { class: 'check' },
+      h('input', {
+        type: 'checkbox', checked: settings.tracking, disabled: frozen,
+        async onchange({ target }) {
+          // A refusal leaves the setting as it was, so the box must go back too.
+          if (!await attempt(output, 'updateSettings', { tracking: target.checked })) target.checked = settings.tracking;
+        },
+      }), 'Time the sites I visit, for my focus score and daily limits'),
+    h('p', {}, 'Drystone keeps the site name and the seconds, such as "reddit.com, 240". Never the page. '
+      + 'It also keeps your sessions, your parked thoughts and the reasons you write for visiting blocked sites. '
+      + 'All of it stays on this computer. History is dropped after 90 days of use.'),
+    h('p', {}, h('a', { href: PRIVACY_URL, target: '_blank', rel: 'noreferrer' }, 'Read the privacy policy')),
+    h('div', { class: 'group' }, h('h3', {}, 'Start over'),
+      h('p', { class: 'soft' }, 'Deletes your history, thoughts, lists and settings.'), deleteButton(output), output),
+  ];
+}
+
+function deleteButton(output) {
+  let armed = false;
+  const button = h('button', {
+    onclick() {
+      if (armed) attempt(output, 'deleteEverything');
+      armed = !armed;
+      button.textContent = armed ? "Delete it all? This can't be undone" : 'Delete everything';
+    },
+  }, 'Delete everything');
+  return h('div', {}, button);
+}
+
 const drawToday = region($('today'), today);
 const drawFeeds = region($('feeds'), feeds);
 const drawSites = region($('sites'), sites);
 const drawSchedule = region($('schedule'), schedule);
 const drawThoughts = region($('thoughts'), thoughts);
+const drawData = region($('data'), yourData);
 
 await watchState((state) => {
   const now = Date.now();
@@ -249,9 +276,10 @@ await watchState((state) => {
   if (session) $('frozen').textContent = `Settings can't change until "${session.intention}" ends at ${clockTime(session.end)}.`;
 
   const view = { settings: state.settings, frozen: Boolean(session) };
-  drawToday({ day: getDay(state.days, now), limits: state.settings.limits });
+  drawToday({ day: getDay(state.days, now), limits: state.settings.limits, tracking: state.settings.tracking });
   drawFeeds(view);
   drawSites(view);
   drawSchedule(view);
   drawThoughts(state.thoughts);
+  drawData(view);
 });
