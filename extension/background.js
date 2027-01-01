@@ -5,13 +5,16 @@
  * run the change, drop what expired, enforce blocking, save. Chrome can stop this
  * worker at any moment, so nothing that matters is kept in module variables.
  */
-import { DEFAULT_SETTINGS, DEFAULT_STATE, PASS_MINUTES } from './lib/defaults.js';
+import { BROWSE_MINUTES, DEFAULT_SETTINGS, DEFAULT_STATE, PASS_MINUTES } from './lib/defaults.js';
 import {
-  RuleError, activeSessions, checkCanEnd, checkCanPass, checkSettingsChange, cleanSettings, cleanText,
-  createSession, decide, effectiveModes, endReadyAt, nextBoundary, reachedLimits, freezingSession,
+  RuleError, activeSessions, checkCanBrowse, checkCanEnd, checkCanPass, checkSettingsChange, cleanSettings, cleanText,
+  createSession, decide, endReadyAt, nextBoundary, reachedLimits, freezingSession, siteModes,
 } from './lib/engine.js';
 import { creditTime, ensureDay, pruneDays } from './lib/history.js';
 import { findMatch, hostOf } from './lib/sites.js';
+import './content/sites.js';
+
+const { SITES, matchesOf } = globalThis.SihiSites;
 
 const IDLE_SECONDS = 60;
 const TICK_MINUTES = 0.5;
@@ -38,15 +41,17 @@ function transact(change = () => {}) {
     } catch (error) {
       refusal = error;
     }
+    await dropUngrantedSites(state);
     settle(state, now);
     await enforce(state, now);
     await chrome.storage.local.set(state);
     await chrome.storage.session.set({ cursor: await currentCursor(state, now) });
     await updateChrome(state, now);
+    await syncScripts(state);
     if (refusal) throw refusal;
   });
   queue = run.catch((error) => {
-    if (!(error instanceof RuleError)) console.error('Drystone:', error);
+    if (!(error instanceof RuleError)) console.error('Sihi:', error);
   });
   return run;
 }
@@ -64,20 +69,20 @@ function settle(state, now) {
     logSession(state, state.session, state.session.end, true);
     // If Chrome was closed when it ended, hours-old news helps nobody.
     if (now - state.session.end < NOTIFY_WITHIN_MS) notifyFinished(state.session);
+    state.finished = state.session;
     state.session = null;
   }
-  for (const [host, until] of Object.entries(state.passes)) {
-    if (until <= now) delete state.passes[host];
-  }
-  for (const [id, end] of Object.entries(state.skips)) {
-    if (end <= now) delete state.skips[id];
+  for (const timers of [state.passes, state.skips, state.browsing]) {
+    for (const [key, until] of Object.entries(timers)) {
+      if (until <= now) delete timers[key];
+    }
   }
   const running = new Set(activeSessions(state, now).map(({ id }) => id));
   for (const id of Object.keys(state.endRequests)) {
     if (!running.has(id)) delete state.endRequests[id];
   }
   pruneDays(state.days);
-  state.effectiveModes = effectiveModes(state, now);
+  state.siteModes = siteModes(state, now);
 }
 
 function logSession(state, { intention, start }, end, completed) {
@@ -91,7 +96,7 @@ async function creditElapsed(state, now) {
   const { cursor } = await chrome.storage.session.get('cursor');
   if (!cursor) return;
   const seconds = Math.min((now - cursor.at) / 1000, MAX_CREDIT_SECONDS);
-  if (seconds > 0) creditTime(ensureDay(state.days, now), cursor, seconds, new Date(now).getHours());
+  if (seconds > 0) state.focusSeconds += creditTime(ensureDay(state.days, now), cursor, seconds, new Date(now).getHours());
 }
 
 async function currentCursor(state, now) {
@@ -130,13 +135,44 @@ async function sendToBlockedPage(tab, url) {
   await chrome.tabs.update(tab.id, { url: tab.incognito ? 'about:blank' : page }).catch(() => {});
 }
 
+// Sites -----------------------------------------------------------------------
+
+/** Chrome lets people take a site's permission back at any time. That means Off. */
+async function dropUngrantedSites(state) {
+  await Promise.all(SITES.map(async (site) => {
+    if (state.settings.feedModes[site.id] === 'off') return;
+    const granted = await chrome.permissions.contains({ origins: matchesOf(site) });
+    if (!granted) state.settings.feedModes[site.id] = 'off';
+  }));
+}
+
+/** Sihi runs only on sites that are switched on. New ones are also added to tabs already open. */
+async function syncScripts({ settings }) {
+  const registered = new Set((await chrome.scripting.getRegisteredContentScripts()).map(({ id }) => id));
+  const wanted = SITES.filter(({ id }) => settings.feedModes[id] !== 'off');
+  const removed = [...registered].filter((id) => !wanted.some((site) => site.id === id));
+  if (removed.length) await chrome.scripting.unregisterContentScripts({ ids: removed });
+
+  const files = { js: ['content/sites.js', 'content/feeds.js'], css: ['content/feeds.css'] };
+  const added = wanted.filter(({ id }) => !registered.has(id));
+  if (!added.length) return;
+  await chrome.scripting.registerContentScripts(added.map((site) => ({
+    id: site.id, matches: matchesOf(site), runAt: 'document_start', ...files,
+  })));
+  for (const { id } of await chrome.tabs.query({ url: added.flatMap(matchesOf) })) {
+    // A tab can close or still be loading; the registered script covers its next page.
+    chrome.scripting.insertCSS({ target: { tabId: id }, files: files.css }).catch(() => {});
+    chrome.scripting.executeScript({ target: { tabId: id }, files: files.js }).catch(() => {});
+  }
+}
+
 // Chrome surfaces -------------------------------------------------------------
 
 async function updateChrome(state, now) {
   const [session] = activeSessions(state, now).sort((a, b) => b.end - a.end);
   const minutes = session ? Math.ceil((session.end - now) / 60_000) : 0;
-  await chrome.action.setBadgeBackgroundColor({ color: '#F2D487' });
-  await chrome.action.setBadgeTextColor({ color: '#14242E' });
+  await chrome.action.setBadgeBackgroundColor({ color: '#FFB21F' });
+  await chrome.action.setBadgeTextColor({ color: '#082822' });
   await chrome.action.setBadgeText({ text: minutes ? shortMinutes(minutes) : '' });
 
   const boundary = nextBoundary(state, now);
@@ -150,8 +186,8 @@ function notifyFinished({ intention, start, end }) {
   chrome.notifications.create({
     type: 'basic',
     iconUrl: chrome.runtime.getURL('icons/128.png'),
-    title: 'Session finished',
-    message: `${Math.round((end - start) / 60_000)} minutes on "${intention}".`,
+    title: 'You did it',
+    message: `${Math.round((end - start) / 60_000)} minutes on "${intention}". Sihi is very pleased.`,
   });
 }
 
@@ -160,8 +196,19 @@ function notifyFinished({ intention, start, end }) {
 const actions = {
   sync() {},
 
+  seenFinished(state) {
+    state.finished = null;
+  },
+
+  browse(state, now, { site }) {
+    checkCanBrowse(site, state, now);
+    state.browsing[site] = now + BROWSE_MINUTES * 60_000;
+    ensureDay(state.days, now).browses += 1;
+  },
+
   startSession(state, now, details) {
     state.session = createSession(details, state, now);
+    state.finished = null;
   },
 
   requestEnd(state, now, { id }) {
@@ -224,7 +271,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     () => respond({ ok: true }),
     (error) => respond({
       ok: false,
-      message: error instanceof RuleError ? error.message : 'Something went wrong. Reload Drystone and try again.',
+      message: error instanceof RuleError ? error.message : 'Something went wrong. Reload Sihi and try again.',
     }),
   );
   return true; // Keeps the channel open for the async response.
@@ -240,6 +287,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('ui/welcome.html') });
 });
 chrome.runtime.onStartup.addListener(refresh);
+chrome.permissions.onRemoved.addListener(refresh);
 chrome.alarms.onAlarm.addListener(refresh);
 chrome.idle.onStateChanged.addListener(refresh);
 chrome.windows.onFocusChanged.addListener(refresh);

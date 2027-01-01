@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 const root = new URL('..', import.meta.url).pathname;
 const extension = `${root}extension`;
-const profile = mkdtempSync(join(tmpdir(), 'drystone-store-'));
+const profile = mkdtempSync(join(tmpdir(), 'sihi-store-'));
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
@@ -23,16 +23,16 @@ try {
   const capture = async (options) => `data:image/png;base64,${(await page.screenshot(options)).toString('base64')}`;
 
   await page.goto('https://www.youtube.com/');
-  await page.waitForTimeout(800);
-  const question = await capture({ clip: { x: 320, y: 120, width: 540, height: 270 } });
+  await page.waitForTimeout(1200);
+  const question = await capture();
 
   await page.goto(`${base}dashboard.html`);
   await page.evaluate(seedSampleDay);
   await page.waitForTimeout(500);
   const today = await capture();
-  await page.goto(`${base}dashboard.html#schedule`);
+  await page.goto(`${base}dashboard.html#feeds`);
   await page.waitForTimeout(300);
-  const schedule = await capture();
+  const feeds = await capture();
   await page.goto(`${base}blocked.html#${encodeURIComponent('https://www.reddit.com/')}`);
   await page.waitForTimeout(500);
   const blocked = await capture();
@@ -41,24 +41,23 @@ try {
   const data = await capture();
 
   const shots = [
-    ['1-question', 'Your feed is now a question.', question, '#a9d3e4', 'small'],
-    ['2-session', 'Every 5 minutes lays a stone.', blocked, '#f2d487'],
-    ['3-today', 'See where the day went.', today, '#a9d3e4'],
-    ['4-schedule', 'Set your work hours once.', schedule, '#f2d487'],
-    ['5-data', 'Your data never leaves your computer.', data, '#a9d3e4'],
+    ['1-question', 'Less feed. More of what you came for.', question],
+    ['2-session', "Focus, and Sihi sits with you.", blocked],
+    ['3-today', 'Every 5 minutes lights a firefly.', today],
+    ['4-feeds', 'You choose the sites.', feeds],
+    ['5-data', 'Your data stays on your computer.', data],
   ];
-  const font = readFileSync(`${extension}/fonts/overpass.woff2`).toString('base64');
+  const font = readFileSync(`${extension}/fonts/baloo2.woff2`).toString('base64');
   const canvas = await context.newPage();
-  for (const [name, title, image, colour, size] of shots) {
+  for (const [name, title, image] of shots) {
     await canvas.setViewportSize({ width: 1280, height: 800 });
     await canvas.setContent(`<style>
       @font-face { font-family: O; src: url(data:font/woff2;base64,${font}); font-weight: 100 900; }
       * { box-sizing: border-box; margin: 0; }
-      body { width: 1280px; height: 800px; overflow: hidden; background: ${colour}; color: #14242e; font-family: O; text-align: center; }
-      h1 { padding-top: 52px; font-size: 62px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-      img { width: 1060px; margin-top: 44px; border: 3px solid #14242e; border-radius: 24px 14px 0 0; }
-      img.small { width: 1000px; margin-top: 40px; border-radius: 30px 16px 34px 14px; }</style>
-      <h1>${title}</h1><img class="${size ?? ''}" src="${image}">`);
+      body { width: 1280px; height: 800px; overflow: hidden; background: #ffb21f; color: #0d3b34; font-family: O; text-align: center; }
+      h1 { padding-top: 48px; font-size: 68px; font-weight: 800; letter-spacing: -0.01em; line-height: 1; }
+      img { width: 1080px; margin-top: 36px; border-radius: 28px 28px 0 0; box-shadow: 0 0 0 6px #0d3b34; }</style>
+      <h1>${title}</h1><img src="${image}">`);
     await canvas.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((item) => item.decode())]));
     await canvas.screenshot({ path: `${root}store/${name}.png`, scale: 'css' });
   }
@@ -66,13 +65,13 @@ try {
   await canvas.goto(`${base}welcome.html`);
   await canvas.setViewportSize({ width: 440, height: 280 });
   await canvas.evaluate(async () => {
-    const { scene } = await import('./art.js');
-    document.body.style.cssText = 'display:block;position:relative;width:440px;height:280px;min-height:0;overflow:hidden';
-    const title = Object.assign(document.createElement('h1'), { textContent: 'Drystone' });
-    title.style.cssText = 'position:absolute;left:26px;top:24px;font-size:66px';
+    const { forest } = await import('./art.js');
+    const title = Object.assign(document.createElement('h1'), { textContent: 'Sihi' });
+    title.style.cssText = 'position:absolute;left:34px;top:84px;margin:0;color:#fff;font-size:112px';
     const field = document.createElement('div');
-    field.style.cssText = 'position:absolute;inset:80px 0 0';
-    field.append(scene({ count: 26, laid: 26, width: 440, height: 200, wallHeight: 66, sheep: 0.56 }));
+    field.style.cssText = 'position:absolute;inset:0';
+    field.append(forest({ width: 440, height: 280, at: 0.72, size: 0.86, count: 6, lit: 6, lightsFrom: 0.02, mood: 'watching' }));
+    document.body.style.cssText = 'min-height:0;height:280px;overflow:hidden';
     document.body.replaceChildren(field, title);
   });
   await canvas.waitForTimeout(300);
@@ -91,16 +90,10 @@ async function seedSampleDay() {
   Object.assign(day.sites, { 'docs.python.org': 5400, 'github.com': 7900, 'youtube.com': 1500, 'reddit.com': 900 });
   [1500, 3100, 2700, 0, 0, 3000, 1200].forEach((seconds, index) => { day.focus[index + 8] = seconds; });
   Object.assign(day.drift, { 11: 620, 12: 1100, 14: 280 });
-  const schedules = [
-    { id: 'a', name: 'Morning study', days: [1, 2, 3, 4, 5], start: '09:00', end: '11:00', difficulty: 'steady', scope: 'block' },
-    { id: 'b', name: 'Wind down', days: [0, 1, 2, 3, 4], start: '21:00', end: '23:00', difficulty: 'easy', scope: 'block' },
-  ].filter(({ start, end }) => {
-    const clock = new Date().toTimeString().slice(0, 5);
-    return clock < start || clock >= end; // A running schedule would change the other pictures.
-  });
   await chrome.storage.local.set({
+    focusSeconds: 950 * 60,
     days: { [dayKey(now)]: day },
-    settings: { ...DEFAULT_SETTINGS, tracking: true, schedules },
+    settings: { ...DEFAULT_SETTINGS, tracking: true },
     session: { id: 'sample', intention: 'Essay, second draft', difficulty: 'easy', scope: 'block', start: now - 41 * 60_000, end: now + 19 * 60_000 },
   });
 }

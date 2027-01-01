@@ -2,7 +2,7 @@
 
 Paste these into the developer dashboard. Images are in this folder.
 
-**Title:** Drystone: hide feeds, block distractions
+**Title:** Sihi: hide feeds, block distractions
 
 **Summary:** Swaps endless feeds for one question: what did you come for? Blocks distracting sites while you work. Your data stays with you.
 
@@ -10,11 +10,11 @@ Paste these into the developer dashboard. Images are in this folder.
 
 ## Description
 
-You opened YouTube for one video. Drystone makes sure that's what you get.
+You opened YouTube for one video. Sihi makes sure that's what you get.
 
 Instead of a home feed you see a question: what did you come for? Type it, and you go straight to the results. Shorts open in the normal player, so there is no next one to swipe to.
 
-When it's time to work, start a session. Drystone blocks the sites on your list, and every 5 minutes lays a stone in your wall. A sheep watches from the other side. It would like to come in.
+When it's time to work, start a session. Sihi blocks the sites on your list, and every 5 minutes lays a stone in your wall. A sheep watches from the other side. It would like to come in.
 
 What you get
 - A question in place of the home feed on YouTube, X and Reddit
@@ -28,11 +28,11 @@ What you don't get
 - No account, no ads, nothing to buy
 - No server. Your history stays on your computer, and timing sites is off until you say yes
 
-Good to know: Drystone works in Chrome on a computer. Like any extension, it can be turned off in Chrome's settings, even during a locked session.
+Good to know: Sihi works in Chrome on a computer. Like any extension, it can be turned off in Chrome's settings, even during a locked session.
 
 Free and open source: https://github.com/thevindun/breakwater
 
-Drystone is an independent project and is not affiliated with YouTube, X or Reddit.
+Sihi is an independent project and is not affiliated with YouTube, X or Reddit.
 
 ## Privacy tab
 

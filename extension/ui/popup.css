@@ -1,18 +1,23 @@
-body { width: 360px; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
-h1 { display: flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
-header { background: #14242e; color: #fff; }
-#scene { height: 112px; }
-section { padding: 14px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+body { width: 372px; }
+header { position: relative; height: 184px; background: var(--night); color: #fff; }
+#scene { position: absolute; inset: 0; }
+#rhythm, #dashboard { position: absolute; top: 12px; font-size: 15px; font-weight: 800; }
+#rhythm, #dashboard { padding: 2px 12px; border-radius: 99px; background: #082822; }
+#rhythm { left: 12px; color: #ffe37a; }
+#rhythm:empty { display: none; }
+#dashboard { right: 12px; color: #fff; text-decoration: none; }
+section { display: grid; gap: 12px; padding: 16px; background: var(--panel); border-bottom: 2px solid var(--line); }
 section:empty { display: none; }
-section, form { display: grid; gap: 12px; }
+form { display: grid; gap: 12px; }
+h2 { font-size: 22px; }
 input:not([type="radio"]) { width: 100%; }
-footer { padding: 12px 16px; }
-
-.minutes { display: flex; gap: 4px; align-items: center; }
-.minutes input[type="number"] { width: 76px; }
-.timer { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
-.intention { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.minutes { display: flex; gap: 6px; }
+.minutes .choices { flex-wrap: nowrap; }
+.minutes .choices span { padding-inline: 10px; white-space: nowrap; }
+.minutes input[type="number"] { flex: 1; width: 0; min-height: 0; padding: 4px 10px; }
+.timer { font-size: 64px; line-height: 0.9; }
+.intention { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
 .thought { grid-template-columns: 1fr auto; gap: 8px; }
 .thought .error { grid-column: 1 / -1; }
-.stack { display: grid; gap: 6px; }
+.stack { display: grid; gap: 8px; }
+.stack .soft { font-size: 15px; }

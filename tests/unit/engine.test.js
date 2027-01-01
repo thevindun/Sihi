@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_STATE, DEFAULT_SETTINGS } from '../../extension/lib/defaults.js';
 import {
   activeSessions, checkCanEnd, checkCanPass, checkSettingsChange, cleanSettings, createSession, decide,
-  effectiveModes, endReadyAt, nextBoundary, scheduleWindow,
+  checkCanBrowse, endReadyAt, nextBoundary, scheduleWindow, siteModes,
 } from '../../extension/lib/engine.js';
 import { ensureDay } from '../../extension/lib/history.js';
 
@@ -132,12 +132,24 @@ test('a reached limit can be lowered but not raised or removed', () => {
   assert.doesNotThrow(change({ 'x.com': 1, 'reddit.com': 5 }));
 });
 
-test('sessions raise feed modes to Strict without lowering Essentials', () => {
-  const settings = { feedModes: { ...DEFAULT_SETTINGS.feedModes, x: 'essentials', reddit: 'off', youtube: 'calm' } };
-  const modes = effectiveModes(makeState({ session: {}, settings }), NOON);
-  assert.deepEqual([modes.youtube, modes.x, modes.reddit], ['strict', 'essentials', 'strict']);
-  assert.equal(effectiveModes(makeState({ settings }), NOON).reddit, 'off');
-  assert.equal(effectiveModes(makeState({ session: {}, settings: { ...settings, strictInSessions: false } }), NOON).youtube, 'calm');
+test('sessions ask on every site that is on, and leave the others alone', () => {
+  const settings = { feedModes: { ...DEFAULT_SETTINGS.feedModes, youtube: 'calm', x: 'ask', reddit: 'off' } };
+  const during = siteModes(makeState({ session: {}, settings }), NOON);
+  assert.deepEqual([during.youtube, during.x, during.reddit, during.tiktok], ['ask', 'ask', 'off', 'off']);
+  assert.equal(siteModes(makeState({ settings }), NOON).youtube, 'calm');
+  assert.equal(siteModes(makeState({ session: {}, settings: { ...settings, askInSessions: false } }), NOON).youtube, 'calm');
+});
+
+test('browsing opens one feed for a while, a few times a day, never in a session', () => {
+  const state = makeState({ browsing: { x: NOON + MINUTE } });
+  assert.equal(siteModes(state, NOON).x, 'calm');
+  assert.equal(siteModes(state, NOON).youtube, 'ask');
+  assert.equal(siteModes(state, NOON + MINUTE).x, 'ask');
+  assert.doesNotThrow(() => checkCanBrowse('x', state, NOON));
+  assert.throws(() => checkCanBrowse('nope', state, NOON), /does not know/);
+  assert.throws(() => checkCanBrowse('x', makeState({ session: {} }), NOON), /when this session is over/);
+  ensureDay(state.days, NOON).browses = 5;
+  assert.throws(() => checkCanBrowse('x', state, NOON), /Search still works/);
 });
 
 test('settings are cleaned, deduplicated and rejected when invalid', () => {
@@ -148,7 +160,7 @@ test('settings are cleaned, deduplicated and rejected when invalid', () => {
   assert.throws(() => clean({ tracking: false, limits: { 'x.com': 5 } }), /site timing/);
   assert.throws(() => clean({ schedules: [schedule({ end: '09:00' })] }), /must be different/);
   assert.throws(() => clean({ schedules: [schedule({ days: [] })] }), /at least one day/);
-  assert.throws(() => clean({ feedModes: { youtube: 'loud' } }), /not available/);
+  assert.throws(() => clean({ feedModes: { ...DEFAULT_SETTINGS.feedModes, youtube: 'loud' } }), /not available/);
 });
 
 test('the next boundary is whichever ends first', () => {

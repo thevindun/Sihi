@@ -1,10 +1,13 @@
-/*
- * html[data-drystone] is set in every mode except Off.
- * html[data-drystone-feed-hidden] is set when the current page is a feed to hide.
- */
+/* On a feed page, the site steps aside for the question. */
+html[data-sihi-asking] { overflow: hidden !important; background: #0d3b34 !important; }
+html[data-sihi-asking] > body { display: none !important; }
+html > iframe.sihi-question {
+  position: fixed !important; inset: 0 !important; z-index: 2147483647 !important;
+  width: 100vw !important; height: 100vh !important; border: 0 !important; background: #0d3b34 !important; color-scheme: normal;
+}
 
-/* YouTube: Shorts everywhere, end-of-video suggestions */
-html[data-drystone] :is(
+/* YouTube: Shorts and end-of-video suggestions */
+html[data-sihi] :is(
   ytd-rich-shelf-renderer[is-shorts],
   ytd-reel-shelf-renderer,
   grid-shelf-view-model:has(a[href^="/shorts/"]),
@@ -20,30 +23,8 @@ html[data-drystone] :is(
   .ytp-modern-videowall-still
 ) { display: none !important; }
 
-html:is([data-drystone="strict"], [data-drystone="essentials"]) :is(
-  ytd-watch-next-secondary-results-renderer
-) { display: none !important; }
-
-html[data-drystone="essentials"] ytd-comments { display: none !important; }
-
-html[data-drystone-feed-hidden] ytd-browse:is(
-  [page-subtype="home"],
-  [page-subtype="subscriptions"]
-) { display: none !important; }
-
-/* X: trends and suggested accounts (feeds.js switches "For you" to "Following") */
-html[data-drystone] [data-testid="sidebarColumn"] :is(
+/* X: trends and suggested accounts */
+html[data-sihi] [data-testid="sidebarColumn"] :is(
   section:has([data-testid="trend"]),
   aside:has([data-testid="UserCell"])
 ) { display: none !important; }
-
-html[data-drystone-feed-hidden] [data-testid="primaryColumn"] section[role="region"] { display: none !important; }
-
-/* Reddit: Popular, All and Explore links; listing pages, new and old design */
-html[data-drystone] :is(
-  a[href^="/r/popular"],
-  a[href^="/r/all"],
-  a[href^="/explore"]
-) { display: none !important; }
-
-html[data-drystone-feed-hidden] :is(shreddit-feed, #siteTable) { display: none !important; }

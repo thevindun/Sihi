@@ -1,7 +1,12 @@
-export const MODES = ['off', 'calm', 'strict', 'essentials'];
+import '../content/sites.js';
+import { GROUPS } from './groups.js';
+
+const { SITES } = globalThis.SihiSites;
+
+export const MODES = ['off', 'calm', 'ask'];
 export const DIFFICULTIES = ['easy', 'steady', 'locked'];
 export const SCOPES = ['block', 'allow'];
-export const FEED_SITES = ['youtube', 'x', 'reddit'];
+export const FEED_SITES = SITES.map(({ id }) => id);
 
 export const MIN_SESSION_MINUTES = 5;
 export const MAX_SESSION_MINUTES = 240;
@@ -9,16 +14,15 @@ export const STEADY_WAIT_MS = 60_000;
 export const STEADY_CONFIRM_MS = 120_000;
 export const PASS_MINUTES = 5;
 export const PASSES_PER_DAY = 3;
+export const BROWSE_MINUTES = 5;
+export const BROWSES_PER_DAY = 5;
 export const HISTORY_DAYS = 90;
 
 export const DEFAULT_SETTINGS = {
   tracking: false, // Off until the person says yes on the welcome page.
-  feedModes: { youtube: 'strict', x: 'strict', reddit: 'strict' },
-  strictInSessions: true,
-  blockList: [
-    'instagram.com', 'tiktok.com', 'x.com', 'twitter.com', 'facebook.com',
-    'reddit.com', 'twitch.tv', 'netflix.com',
-  ],
+  feedModes: Object.fromEntries(SITES.map(({ id, included }) => [id, included ? 'ask' : 'off'])),
+  askInSessions: true,
+  blockList: GROUPS[0].domains,
   allowList: [],
   limits: {},
   schedules: [],
@@ -33,5 +37,8 @@ export const DEFAULT_STATE = {
   passes: {}, // host -> when its pass runs out.
   days: {}, // "YYYY-MM-DD" -> see emptyDay() in history.js.
   thoughts: [],
-  effectiveModes: DEFAULT_SETTINGS.feedModes, // What the content scripts apply right now.
+  browsing: {}, // site id -> when its five minutes of browsing run out.
+  focusSeconds: 0, // All the focus time there has ever been. Sihi's home grows with it.
+  finished: null, // The last session that ran to its end, until the person has seen it.
+  siteModes: {}, // What the content scripts apply right now. Worked out from everything above.
 };

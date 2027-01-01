@@ -3,24 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
-  <title>Welcome to Drystone</title>
+  <title>Meet Sihi</title>
   <link rel="icon" href="../icons/32.png">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="welcome.css">
   <script type="module" src="welcome.js"></script>
 </head>
 <body>
+  <div id="scene"></div>
   <main>
-    <div>
-      <h1><span>Keep the feeds out.</span> <span>Get the work in.</span></h1>
-      <p>Open YouTube, X or Reddit and you now get a question instead of a feed: what did you come for?
-        When it's time to work, start a session and every 5 minutes lays a stone.</p>
-    </div>
-    <section aria-labelledby="ask">
-      <h2 id="ask">Can Drystone time the sites you visit?</h2>
-      <p>It needs this for your focus score and daily limits. It saves the site's name and the seconds,
-        never the page, and nothing leaves this computer. Sessions, and the reasons you write for visiting
-        blocked sites, are saved here too. You can change this or delete it all at any time.</p>
+    <section class="hello">
+      <h1>Hi, I'm Sihi.</h1>
+      <p>I'm a loris. I'm mostly eyes, so paying attention is what I do.
+        Open YouTube, X or Reddit and I'll ask what you came for before the feed gets to you.
+        Focus on something and I'll sit with you. Every 5 minutes lights a firefly.</p>
+    </section>
+    <section class="ask" aria-labelledby="ask">
+      <h2 id="ask">May I time the sites you visit?</h2>
+      <p>I need it for your focus score and daily limits. I keep the site's name and the seconds, never the page,
+        and nothing leaves this computer. Your sessions, and the reasons you write for visiting blocked sites,
+        stay here too. Change your mind or delete it all whenever you like.</p>
       <div class="actions">
         <button class="primary" id="yes">Yes, time my sites</button>
         <button id="no">No, don't time them</button>
@@ -29,6 +31,5 @@
       <p class="error" id="error" role="alert"></p>
     </section>
   </main>
-  <div id="scene"></div>
 </body>
 </html>

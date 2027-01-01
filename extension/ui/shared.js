@@ -1,8 +1,9 @@
 /** Small helpers shared by the popup, the dashboard and the blocked page. */
 import { DEFAULT_STATE, DIFFICULTIES } from '../lib/defaults.js';
-import { scene } from './art.js';
+import { forest } from './art.js';
+import '../content/sites.js';
 
-export const STONE_MINUTES = 5;
+export const FIREFLY_MINUTES = 5;
 
 export const DIFFICULTY_TEXT = {
   easy: { name: 'Easy', hint: 'End it whenever you like.' },
@@ -11,13 +12,15 @@ export const DIFFICULTY_TEXT = {
 };
 
 export const MODE_TEXT = {
-  off: { name: 'Off', hint: 'Nothing is changed.' },
-  calm: { name: 'Calm', hint: 'No Shorts, autoplay or suggestions.' },
-  strict: { name: 'Strict', hint: 'The home feed becomes a question: what did you come for?' },
-  essentials: { name: 'Essentials', hint: 'Only search, messages and what you open on purpose.' },
+  off: { name: 'Off', hint: 'Sihi leaves the site alone.' },
+  calm: { name: 'Calm', hint: 'The feed stays, without the extras.' },
+  ask: { name: 'Ask me', hint: 'Sihi asks what you came for instead of showing the feed.' },
 };
 
-export const SITE_NAMES = { youtube: 'YouTube', x: 'X', reddit: 'Reddit' };
+/** Sites with nothing extra to remove only need Off and Ask. */
+export const modeOptions = (site) => Object.entries(MODE_TEXT)
+  .filter(([value]) => value !== 'calm' || site.calm)
+  .map(([value, { name, hint }]) => ({ value, name, hint: value === 'calm' ? site.calm : hint }));
 
 /** Builds an element. Text always goes in as text, never as HTML. */
 export function h(tag, props = {}, ...children) {
@@ -38,7 +41,7 @@ export const loadState = () => chrome.storage.local.get(structuredClone(DEFAULT_
 /** Asks the service worker to do something. Throws with a message meant for the person. */
 export async function send(action, payload) {
   const reply = await chrome.runtime.sendMessage({ action, payload });
-  if (!reply?.ok) throw new Error(reply?.message ?? 'Drystone is not responding. Reload the extension.');
+  if (!reply?.ok) throw new Error(reply?.message ?? 'Sihi is not responding. Reload the extension.');
 }
 
 /** Runs an action and shows any refusal in `output`. Returns whether it worked. */
@@ -67,12 +70,20 @@ export async function watchState(render) {
  */
 export function region(element, draw) {
   let shown;
-  return (data) => {
-    const key = JSON.stringify(data);
+  let latest;
+  function render(data) {
+    const key = JSON.stringify(data) ?? '';
     if (key === shown) return;
     shown = key;
+    latest = data;
     element.replaceChildren(...[draw(data)].flat().filter(Boolean));
+  }
+  /** Draws the same data again, to undo a choice that didn't go through. */
+  render.reset = () => {
+    shown = undefined;
+    render(latest);
   };
+  return render;
 }
 
 export function choices({ name, label, options, value, disabled, onchange }) {
@@ -91,10 +102,10 @@ export const scopeOptions = [
   { value: 'allow', name: 'Allow only my list' },
 ];
 
-/** The wall for a session, as tall and wide as `size` says. */
-export function sessionScene({ start, end }, size) {
-  const stoneMs = STONE_MINUTES * 60_000;
-  return scene({ ...size, count: Math.ceil((end - start) / stoneMs), laid: Math.floor((Date.now() - start) / stoneMs) });
+/** The forest for a session: one firefly for every five minutes. */
+export function sessionForest({ start, end }, options) {
+  const step = FIREFLY_MINUTES * 60_000;
+  return forest({ ...options, count: Math.ceil((end - start) / step), lit: Math.floor((Date.now() - start) / step) });
 }
 
 export function formatDuration(seconds) {
@@ -133,7 +144,7 @@ export function thoughtForm() {
       event.preventDefault();
       if (await attempt(output, 'addThought', { text: input.value })) {
         input.value = '';
-        input.placeholder = 'Parked. Back to it.';
+        input.placeholder = 'Got it. I will remember.';
       }
     },
   }, input, h('button', {}, 'Park'), output);

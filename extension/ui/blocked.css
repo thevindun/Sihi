@@ -1,10 +1,11 @@
-body { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; }
-main { display: grid; align-content: center; gap: 28px; padding: 48px max(24px, 50vw - 400px) 24px; }
-#message { display: grid; justify-items: start; gap: 18px; }
-h1 { font-size: clamp(38px, 7vw, 76px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; overflow-wrap: anywhere; }
-main p { font-size: 19px; max-width: 56ch; }
+:root { color-scheme: dark; }
+body { min-height: 100vh; overflow-x: hidden; background: var(--night); color: #fff; }
+#scene { position: fixed; inset: 0; }
+main { position: relative; display: grid; gap: 26px; width: min(100%, 720px); padding: max(36px, 11vh) 32px 48px max(32px, 7vw); }
+#message { display: grid; justify-items: start; gap: 16px; }
+h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.015em; overflow-wrap: anywhere; }
+main p { font-size: 19px; max-width: 46ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-form.pass { display: grid; gap: 10px; width: min(100%, 460px); }
-#scene { height: 40vh; min-height: 240px; }
-.thought { display: grid; grid-template-columns: minmax(0, 360px) auto; justify-content: start; gap: 8px; }
+form.pass { display: grid; gap: 10px; width: min(100%, 440px); }
+.thought { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; gap: 8px; }
 .thought .error { grid-column: 1 / -1; }

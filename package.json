@@ -1,8 +1,8 @@
 {
-  "name": "drystone",
+  "name": "sihi",
   "version": "1.0.0",
   "private": true,
-  "description": "Chrome extension that swaps feeds for a question and guards focus time.",
+  "description": "Chrome extension that swaps feeds for a question and keeps you company while you focus.",
   "type": "module",
   "scripts": {
     "lint": "eslint .",
@@ -10,11 +10,13 @@
     "test:e2e": "node tests/e2e/run.js",
     "check": "npm run lint && npm test && npm run test:e2e",
     "package": "sh scripts/package.sh",
-    "store-images": "node scripts/store-images.js"
+    "store-images": "node scripts/store-images.js",
+    "manifest": "node scripts/manifest.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/overpass": "^6.0.2",
+    "@fontsource-variable/baloo-2": "^6.0.3",
+    "@fontsource-variable/nunito": "^6.0.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "playwright": "^1.63.0",

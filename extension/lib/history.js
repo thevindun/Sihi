@@ -17,6 +17,7 @@ export function emptyDay() {
     drift: Array(24).fill(0), // seconds on block-list sites, by hour
     blocked: 0,
     passes: [],
+    browses: 0,
     sessions: [],
   };
 }
@@ -30,11 +31,15 @@ export function ensureDay(days, now) {
   return (days[dayKey(now)] ??= emptyDay());
 }
 
-/** Time on a distracting site counts as drift even during a session, never as both. */
+/** Time on a distracting site counts as drift even during a session, never as both. Returns the focus seconds. */
 export function creditTime(day, { host, drifting, focusing }, seconds, hour) {
   if (host) day.sites[host] = (day.sites[host] ?? 0) + seconds;
   if (host && drifting) day.drift[hour] += seconds;
-  else if (focusing) day.focus[hour] += seconds;
+  else if (focusing) {
+    day.focus[hour] += seconds;
+    return seconds;
+  }
+  return 0;
 }
 
 export function secondsOn(day, domain) {

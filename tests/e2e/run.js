@@ -3,23 +3,30 @@
  * The social sites are small stand-ins, so this checks our behaviour, not their current markup.
  */
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 
-const extension = new URL('../../extension', import.meta.url).pathname;
+const source = new URL('../../extension', import.meta.url).pathname;
 const shots = new URL('../../test-output/', import.meta.url).pathname;
 mkdirSync(shots, { recursive: true });
-const profile = mkdtempSync(join(tmpdir(), 'drystone-'));
+const profile = mkdtempSync(join(tmpdir(), 'sihi-'));
+
+// Chrome's own permission prompt can't be clicked by a test, so this copy has every site granted up front.
+const extension = join(profile, 'extension');
+cpSync(source, extension, { recursive: true });
+const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
+manifest.host_permissions.push(...manifest.optional_host_permissions.splice(0));
+writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
 
 const PAGES = {
-  'www.youtube.com': `<ytd-browse page-subtype="home"><input id="sitesearch"><p id="feed">Home feed</p>
+  'www.youtube.com': `<ytd-browse page-subtype="home"><p id="feed">Home feed</p>
     <ytd-rich-shelf-renderer is-shorts><p id="shorts">Shorts</p></ytd-rich-shelf-renderer></ytd-browse>
     <script>addEventListener('keydown', () => { document.title = 'shortcut fired'; });</script>`,
 };
 
-const context = await chromium.launchPersistentContext(profile, {
+const context = await chromium.launchPersistentContext(join(profile, 'chrome'), {
   channel: 'chromium',
   args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   viewport: { width: 1200, height: 860 },
@@ -46,7 +53,7 @@ async function step(name, run) {
 
 async function openPopup() {
   const page = await context.newPage();
-  await page.setViewportSize({ width: 360, height: 620 });
+  await page.setViewportSize({ width: 360, height: 700 });
   await page.goto(ui('popup.html'));
   return page;
 }
@@ -55,7 +62,7 @@ try {
   const site = await context.newPage();
   const dashboard = context.pages().find((page) => page.url() === ui('welcome.html'))
     ?? await context.waitForEvent('page', (page) => page.url() === ui('welcome.html'));
-  const setMode = (mode) => dashboard.getByRole('group', { name: 'YouTube feeds' }).getByLabel(mode).check();
+  const setMode = (mode) => dashboard.getByRole('group', { name: 'YouTube feed' }).getByLabel(mode).check();
 
   await step('nothing is timed before the person agrees', async () => {
     await site.goto('https://example.com/');
@@ -71,18 +78,33 @@ try {
     assert.equal((await getStorage('settings')).tracking, true);
   });
 
+  const question = site.frameLocator('iframe.sihi-question');
+
   await step('the home feed is replaced by a question that searches the site', async () => {
     await site.goto('https://www.youtube.com/');
-    await site.locator('drystone-question').waitFor({ state: 'attached' });
+    await question.getByRole('heading', { name: 'What did you come for?' }).waitFor();
     assert.ok(await site.locator('#feed').isHidden());
     await site.bringToFront();
-    await site.waitForTimeout(300);
+    await site.waitForTimeout(400);
     await site.screenshot({ path: `${shots}question.png` });
-    await site.mouse.click(560, 322); // The box sits in a closed shadow root, so aim at it like a person would.
-    await site.keyboard.type('b-trees & joins');
+    await question.getByPlaceholder('Search YouTube').fill('b-trees & joins');
+    await question.getByPlaceholder('Search YouTube').press('k');
     assert.equal(await site.title(), 'stand-in', 'typing must not set off the site\'s shortcuts');
-    await site.keyboard.press('Enter');
-    await site.waitForURL('**/results?search_query=b-trees%20%26%20joins');
+    await question.getByRole('button', { name: 'Find it' }).click();
+    await site.waitForURL('**/results?search_query=b-trees%20%26%20joinsk');
+    assert.equal(await site.locator('iframe.sihi-question').count(), 0);
+  });
+
+  await step('links skip the feed, and browsing opens it for a while', async () => {
+    await site.goto('https://www.youtube.com/');
+    await question.getByRole('button', { name: 'Subscriptions' }).click();
+    await site.waitForURL('**/feed/subscriptions');
+    await site.goto('https://www.youtube.com/');
+    await question.getByRole('button', { name: 'Just browse for 5 minutes' }).click();
+    await site.locator('#feed').waitFor({ state: 'visible' });
+    await setStorage({ browsing: {} });
+    await dashboard.evaluate(() => chrome.runtime.sendMessage({ action: 'sync' }));
+    await site.locator('#feed').waitFor({ state: 'hidden' });
   });
 
   await step('Calm keeps the home feed but hides Shorts, on a page already open', async () => {
@@ -92,7 +114,22 @@ try {
     await setMode('Calm');
     await site.locator('#feed').waitFor({ state: 'visible' });
     assert.ok(await site.locator('#shorts').isHidden());
-    assert.equal(await site.locator('drystone-question').count(), 0);
+  });
+
+  await step('every other site stays untouched until it is switched on, then asks', async () => {
+    const others = await dashboard.evaluate(() => globalThis.SihiSites.SITES.filter(({ included }) => !included).map(({ id, name, origin }) => ({ id, name, origin })));
+    assert.equal(others.length, 11);
+    for (const { id, name, origin } of others) {
+      const url = id === 'netflix' ? `${origin}/browse` : `${origin}/`;
+      await site.goto(url);
+      await site.waitForTimeout(150);
+      assert.equal(await site.locator('iframe.sihi-question').count(), 0, `${name} before`);
+      await dashboard.getByRole('group', { name: `${name} feed` }).getByLabel('Ask me').check();
+      // No reload: Sihi adds itself to the tab that is already open.
+      await question.getByPlaceholder(`Search ${name}`).waitFor();
+      await dashboard.getByRole('group', { name: `${name} feed` }).getByLabel('Off').check();
+      await site.locator('iframe.sihi-question').waitFor({ state: 'detached' });
+    }
   });
 
   await step('a Short opens in the normal player', async () => {
@@ -102,7 +139,7 @@ try {
 
   await step('moving to a Short without a page load is caught too', async () => {
     await site.goto('https://www.youtube.com/');
-    await site.waitForFunction(() => document.documentElement.dataset.drystone === 'calm');
+    await site.waitForFunction(() => document.documentElement.hasAttribute('data-sihi'));
     await site.evaluate(() => { history.pushState({}, '', '/shorts/zyxwvutsrqp'); }).catch(() => {});
     await site.waitForURL('**/watch?v=zyxwvutsrqp');
   });
@@ -118,6 +155,10 @@ try {
     await dashboard.getByLabel('Add a site: Blocked in sessions').fill('https://news.example.com/top');
     await dashboard.getByRole('button', { name: 'Add site' }).first().click();
     await dashboard.getByText('news.example.com').waitFor();
+    await dashboard.getByLabel('Games', { exact: true }).check();
+    await dashboard.getByText('lichess.org', { exact: true }).waitFor();
+    await dashboard.getByLabel('Games', { exact: true }).uncheck();
+    await dashboard.getByText('lichess.org', { exact: true }).waitFor({ state: 'detached' });
     await dashboard.getByLabel('Site to limit').fill('youtube.com');
     await dashboard.getByRole('button', { name: 'Set limit' }).click();
     await dashboard.getByText('30 min a day').waitFor();
@@ -129,13 +170,16 @@ try {
     await site.goto('https://www.reddit.com/');
     await popup.bringToFront();
     await popup.screenshot({ path: `${shots}popup-start.png`, fullPage: true });
-    await popup.getByLabel('What are you working on?').fill('Databases assignment');
+    await popup.getByLabel('What are we working on?').fill('Databases assignment');
     await popup.getByLabel('Steady').check();
-    await popup.getByRole('button', { name: 'Start session' }).click();
+    await popup.getByRole('button', { name: 'Start focusing' }).click();
     await popup.getByRole('timer').waitFor();
     await site.waitForURL(ui('blocked.html#*'));
     await site.getByRole('heading', { name: 'Databases assignment' }).waitFor();
     assert.equal(await site.getByText('I need it for').count(), 0);
+    await site.goto('https://www.youtube.com/');
+    await question.getByText('You\'re on "Databases assignment"').waitFor();
+    assert.equal(await question.getByRole('button', { name: /Just browse/ }).count(), 0);
   });
 
   await step('blocked sites stay blocked and others open', async () => {
@@ -162,15 +206,15 @@ try {
     await popup.getByText('You can end it in').waitFor();
     assert.ok(await popup.getByRole('button', { name: 'End session', exact: true }).isDisabled());
     await setStorage({ session: { ...session, start: Date.now() - 12 * 60_000, end: Date.now() + 13 * 60_000 } });
-    await popup.locator('.stone.laid').first().waitFor();
+    await popup.locator('.firefly').first().waitFor();
     await popup.screenshot({ path: `${shots}popup-running.png`, fullPage: true });
     await site.goto('https://x.com/home').catch(() => {});
     await site.waitForURL(ui('blocked.html#*'));
-    await site.locator('.stone.laid').first().waitFor();
+    await site.locator('.firefly').first().waitFor();
     await site.screenshot({ path: `${shots}blocked.png` });
     await setStorage({ endRequests: { [session.id]: Date.now() - 1000 } });
     await popup.getByRole('button', { name: 'End session', exact: true }).and(popup.locator(':enabled')).click();
-    await popup.getByRole('button', { name: 'Start session' }).waitFor();
+    await popup.getByRole('button', { name: 'Start focusing' }).waitFor();
   });
 
   await step('the blocked page notices that the session ended', async () => {
@@ -180,8 +224,8 @@ try {
   });
 
   await step('an Easy session allows a short visit with a reason', async () => {
-    await popup.getByLabel('Easy').check();
-    await popup.getByRole('button', { name: 'Start session' }).click();
+    await popup.getByLabel('Easy', { exact: true }).check();
+    await popup.getByRole('button', { name: 'Start focusing' }).click();
     await site.waitForURL(ui('blocked.html#*'));
     await site.getByRole('button', { name: /I need it for/ }).click();
     await site.getByLabel('What do you need from x.com?').fill('Reply to a message');
@@ -205,7 +249,7 @@ try {
     await popup.getByText('All day').waitFor();
     await dashboard.screenshot({ path: `${shots}schedule.png`, fullPage: true });
     await popup.getByRole('button', { name: 'End session', exact: true }).click();
-    await popup.getByRole('button', { name: 'Start session' }).waitFor();
+    await popup.getByRole('button', { name: 'Start focusing' }).waitFor();
     await dashboard.getByRole('button', { name: 'Remove All day' }).click();
   });
 
@@ -251,9 +295,14 @@ try {
     [0, 0, 0, 0, 0, 0, 0, 0, 1500, 3100, 2700, 0, 0, 3000, 1200].forEach((seconds, hour) => { day.focus[hour] = seconds; });
     Object.assign(day.drift, { 11: 620, 12: 1100, 14: 280 });
     const now = Date.now();
-    await setStorage({ days, session: { id: 'done', intention: 'Databases assignment', difficulty: 'easy', scope: 'block', start: now - 50 * 60_000, end: now - 1000 } });
+    await setStorage({ days, focusSeconds: 400 * 60, session: { id: 'done', intention: 'Databases assignment', difficulty: 'easy', scope: 'block', start: now - 50 * 60_000, end: now - 1000 } });
     await site.goto('https://www.youtube.com/').catch(() => {});
-    await site.getByText("That's your 30 minutes of youtube.com today.").waitFor();
+    await site.getByText("That's your 30 minutes of youtube.com.").waitFor();
+    await popup.bringToFront();
+    await popup.getByText('50 minutes. You did it.').or(popup.getByText('49 minutes. You did it.')).waitFor();
+    await popup.screenshot({ path: `${shots}popup-done.png`, fullPage: true });
+    await popup.getByRole('button', { name: 'Thanks, Sihi' }).click();
+    await popup.getByRole('button', { name: 'Start focusing' }).waitFor();
     await dashboard.goto(ui('dashboard.html#today'));
     await dashboard.locator('.rows .name', { hasText: 'Databases assignment' }).last().waitFor();
     await dashboard.screenshot({ path: `${shots}today.png`, fullPage: true });

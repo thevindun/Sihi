@@ -1,10 +1,10 @@
 /**
- * The rules of Drystone, as pure functions of (state, now).
+ * The rules of Sihi, as pure functions of (state, now).
  * Nothing here touches chrome.*, so every rule can be unit tested.
  */
 import {
   DIFFICULTIES, FEED_SITES, MODES, SCOPES, MIN_SESSION_MINUTES, MAX_SESSION_MINUTES,
-  STEADY_CONFIRM_MS, STEADY_WAIT_MS, PASSES_PER_DAY,
+  STEADY_CONFIRM_MS, STEADY_WAIT_MS, PASSES_PER_DAY, BROWSES_PER_DAY,
 } from './defaults.js';
 import { findMatch, hostOf, matchesDomain, normalizeDomain } from './sites.js';
 import { getDay, secondsOn } from './history.js';
@@ -133,13 +133,23 @@ export function checkCanPass(url, reason, state, now) {
 
 // Feeds ---------------------------------------------------------------------
 
-/** Feed modes as chosen, raised to at least Strict while a session runs. */
-export function effectiveModes(state, now) {
-  const { feedModes, strictInSessions } = state.settings;
-  const floor = strictInSessions && activeSessions(state, now).length ? MODES.indexOf('strict') : 0;
-  return Object.fromEntries(FEED_SITES.map(
-    (site) => [site, MODES[Math.max(floor, MODES.indexOf(feedModes[site]))]],
-  ));
+/** What each site does right now. Sessions turn Calm into Ask; five minutes of browsing does the reverse. */
+export function siteModes(state, now) {
+  const { feedModes, askInSessions } = state.settings;
+  const working = askInSessions && activeSessions(state, now).length > 0;
+  return Object.fromEntries(FEED_SITES.map((site) => {
+    if (feedModes[site] === 'off') return [site, 'off'];
+    if (working) return [site, 'ask'];
+    return [site, state.browsing[site] > now ? 'calm' : feedModes[site]];
+  }));
+}
+
+export function checkCanBrowse(site, state, now) {
+  if (!FEED_SITES.includes(site)) throw new RuleError('Sihi does not know that site.');
+  if (activeSessions(state, now).length) throw new RuleError('You can browse when this session is over.');
+  if (getDay(state.days, now).browses >= BROWSES_PER_DAY) {
+    throw new RuleError(`You've browsed ${BROWSES_PER_DAY} times today. Search still works.`);
+  }
 }
 
 // Settings ------------------------------------------------------------------
@@ -176,7 +186,7 @@ export function cleanSettings(raw) {
   const settings = {
     feedModes: Object.fromEntries(FEED_SITES.map((site) => [site, oneOf(MODES, raw.feedModes[site])])),
     tracking: Boolean(raw.tracking),
-    strictInSessions: Boolean(raw.strictInSessions),
+    askInSessions: Boolean(raw.askInSessions),
     blockList: cleanDomains(raw.blockList),
     allowList: cleanDomains(raw.allowList),
     limits: Object.fromEntries(Object.entries(raw.limits).map(([domain, minutes]) => {
@@ -229,7 +239,7 @@ function oneOf(options, value) {
 export function nextBoundary(state, now) {
   const moments = [
     ...activeSessions(state, now).map(({ end }) => end),
-    ...Object.values(state.passes).filter((until) => until > now),
+    ...[...Object.values(state.passes), ...Object.values(state.browsing)].filter((until) => until > now),
   ];
   return moments.length ? Math.min(...moments) : null;
 }

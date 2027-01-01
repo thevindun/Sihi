@@ -1,5 +1,5 @@
-/** The day by hour: focus as stacked stones, time on distracting sites beside them. */
-import { STONE_MINUTES, formatDuration } from './shared.js';
+/** The day by hour: focus as stacked fireflies, time on distracting sites beside them. */
+import { FIREFLY_MINUTES, formatDuration } from './shared.js';
 import { svg } from './art.js';
 
 const WIDTH = 760;
@@ -10,8 +10,8 @@ const HOUR_WIDTH = (WIDTH - LEFT) / 24;
 const MINUTE_HEIGHT = (BASE - TOP) / 60;
 const BAR_WIDTH = HOUR_WIDTH / 2 - 2;
 
-/** Whole stones laid in an hour. The dashboard totals these, so its count matches the drawing. */
-export const stonesIn = (seconds) => Math.floor(seconds / 60 / STONE_MINUTES);
+/** Whole fireflies lit in an hour. The dashboard totals these, so its count matches the drawing. */
+export const lightsIn = (seconds) => Math.floor(seconds / 60 / FIREFLY_MINUTES);
 
 const hourLabel = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString([], { hour: 'numeric' });
 
@@ -31,15 +31,15 @@ export function hourChart({ focus, drift }) {
 
 function hourGroup(hour, focusSeconds, driftSeconds) {
   const x = LEFT + hour * HOUR_WIDTH + 1;
-  const stones = stonesIn(focusSeconds);
-  const stoneHeight = STONE_MINUTES * MINUTE_HEIGHT;
+  const lights = lightsIn(focusSeconds);
+  const lightHeight = FIREFLY_MINUTES * MINUTE_HEIGHT;
   const driftHeight = Math.min(60, driftSeconds / 60) * MINUTE_HEIGHT;
   return svg('g', {},
     svg('title', {}, `${hourLabel(hour)}: ${formatDuration(focusSeconds)} focused, ${formatDuration(driftSeconds)} distracted`),
     // An invisible full-height target, so short bars are still easy to hover.
     svg('rect', { x, y: TOP, width: HOUR_WIDTH, height: BASE - TOP, fill: 'transparent' }),
-    ...Array.from({ length: stones }, (_, index) => svg('rect', {
-      class: 'stone-mark', x, y: BASE - (index + 1) * stoneHeight + 1, width: BAR_WIDTH, height: stoneHeight - 2, rx: 3,
+    ...Array.from({ length: lights }, (_, index) => svg('circle', {
+      class: 'light', cx: x + BAR_WIDTH / 2, cy: BASE - (index + 0.5) * lightHeight, r: lightHeight / 2 - 1,
     })),
     ...(driftHeight >= 1 ? [svg('rect', {
       class: 'drift', x: x + BAR_WIDTH + 2, y: BASE - driftHeight, width: BAR_WIDTH, height: driftHeight,

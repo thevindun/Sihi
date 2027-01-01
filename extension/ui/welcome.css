@@ -1,15 +1,9 @@
-body { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; }
-main { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 32px 64px; padding: 48px max(24px, 50vw - 560px) 16px; }
-main > div { display: grid; gap: 22px; }
-h1 { font-size: clamp(44px, 6vw, 80px); font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; }
-h1 span { display: block; }
-main > div p { font-size: 20px; max-width: 44ch; }
-section { display: grid; gap: 16px; padding: 30px 32px 26px; background: #f2d487; color: #14242e; border-radius: 26px 14px 30px 12px; }
-h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.015em; }
+body { min-height: 100vh; background: var(--night); }
+#scene { position: fixed; inset: 0; }
+main { position: relative; display: grid; gap: 28px; width: min(100%, 680px); padding: max(28px, 7vh) 32px 48px max(32px, 6vw); }
+.hello { display: grid; gap: 14px; color: #fff; }
+.hello p { font-size: 20px; max-width: 46ch; }
+h1 { font-size: clamp(52px, 8vw, 104px); letter-spacing: -0.02em; line-height: 0.95; }
+.ask { display: grid; gap: 14px; padding: 26px 28px 22px; border-radius: 28px; background: var(--panel); color: var(--ink); }
+h2 { font-size: 30px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.actions button { border-color: #14242e; background: #fff; color: #14242e; }
-.actions button.primary { background: #14242e; color: #fff; }
-a { color: inherit; }
-.error { color: #a3106a; }
-#scene { height: 34vh; min-height: 220px; }
-@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
