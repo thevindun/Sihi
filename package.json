@@ -1,15 +1,16 @@
 {
-  "name": "breakwater",
+  "name": "drystone",
   "version": "1.0.0",
   "private": true,
-  "description": "Chrome extension that quiets feeds and guards focus time.",
+  "description": "Chrome extension that swaps feeds for a question and guards focus time.",
   "type": "module",
   "scripts": {
     "lint": "eslint .",
     "test": "node --test tests/unit/*.test.js",
     "test:e2e": "node tests/e2e/run.js",
     "check": "npm run lint && npm test && npm run test:e2e",
-    "package": "sh scripts/package.sh"
+    "package": "sh scripts/package.sh",
+    "store-images": "node scripts/store-images.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -18,5 +19,6 @@
     "globals": "^17.15.1",
     "playwright": "^1.63.0",
     "sharp": "^0.35.6"
-  }
+  },
+  "license": "MIT"
 }
