@@ -1,5 +1,5 @@
 /**
- * The rules of Breakwater, as pure functions of (state, now).
+ * The rules of Drystone, as pure functions of (state, now).
  * Nothing here touches chrome.*, so every rule can be unit tested.
  */
 import {
@@ -175,6 +175,7 @@ function requireAllowList({ allowList }) {
 export function cleanSettings(raw) {
   const settings = {
     feedModes: Object.fromEntries(FEED_SITES.map((site) => [site, oneOf(MODES, raw.feedModes[site])])),
+    tracking: Boolean(raw.tracking),
     strictInSessions: Boolean(raw.strictInSessions),
     blockList: cleanDomains(raw.blockList),
     allowList: cleanDomains(raw.allowList),
@@ -186,6 +187,9 @@ export function cleanSettings(raw) {
     })),
     schedules: raw.schedules.map(cleanSchedule),
   };
+  if (Object.keys(settings.limits).length && !settings.tracking) {
+    throw new RuleError('Daily limits only work while site timing is on.');
+  }
   if (settings.schedules.some(({ scope }) => scope === 'allow')) requireAllowList(settings);
   return settings;
 }

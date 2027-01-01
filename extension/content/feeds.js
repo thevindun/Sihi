@@ -1,52 +1,51 @@
-/** Applies the current mode to a feed site: redirects, hidden feeds, autoplay off. */
+/** Applies the current mode to a feed site: redirects, the question that replaces a feed, autoplay off. */
 (() => {
-  const { route, siteForHost } = globalThis.BreakwaterRules;
+  const { route, searchPath, siteForHost } = globalThis.DrystoneRules;
+  const { drawSheep } = globalThis.DrystoneSheep;
   const site = siteForHost(location.hostname);
   if (!site) return;
 
-  const NAMES = { youtube: 'YouTube', instagram: 'Instagram', x: 'X', facebook: 'Facebook', reddit: 'Reddit' };
+  const NAMES = { youtube: 'YouTube', x: 'X', reddit: 'Reddit' };
   const MAX_REDIRECTS = 3;
   const REDIRECT_WINDOW_MS = 10_000;
   const root = document.documentElement;
 
   let mode = 'off';
   let path = null;
-  let previousPath = null;
   let pageHandled = false;
 
   async function loadMode() {
     const { effectiveModes } = await chrome.storage.local.get('effectiveModes');
-    setMode(effectiveModes?.[site] ?? 'calm');
+    setMode(effectiveModes?.[site] ?? 'strict');
   }
 
   function setMode(next) {
     mode = next;
-    if (mode === 'off') delete root.dataset.breakwater;
-    else root.dataset.breakwater = mode;
+    if (mode === 'off') delete root.dataset.drystone;
+    else root.dataset.drystone = mode;
     applyRoute();
   }
 
   function checkPath() {
     if (location.pathname === path) return;
-    previousPath = path;
     path = location.pathname;
     pageHandled = false;
     applyRoute();
   }
 
   function applyRoute() {
-    const { redirect, hideFeed } = route(site, mode, location.pathname, previousPath);
+    const { redirect, hideFeed } = route(site, mode, location.pathname);
     if (redirect && mayRedirect()) {
       location.replace(redirect);
       return;
     }
-    root.toggleAttribute('data-breakwater-feed-hidden', Boolean(hideFeed));
-    showNotice(Boolean(hideFeed));
+    root.toggleAttribute('data-drystone-feed-hidden', Boolean(hideFeed));
+    showQuestion(Boolean(hideFeed));
   }
 
   /** Stops a tug of war if a site ever sends people straight back to the page we left. */
   function mayRedirect() {
-    const key = 'breakwater-redirects';
+    const key = 'drystone-redirects';
     const now = Date.now();
     try {
       const recent = JSON.parse(sessionStorage.getItem(key) ?? '[]')
@@ -59,32 +58,67 @@
     return true;
   }
 
-  let notice = null;
+  let question = null;
 
-  function showNotice(visible) {
+  function showQuestion(visible) {
     if (!visible) {
-      notice?.remove();
+      question?.remove();
       return;
     }
-    notice ??= createNotice();
-    if (!notice.isConnected) root.append(notice);
+    question ??= createQuestion();
+    if (!question.isConnected) root.append(question);
   }
 
-  function createNotice() {
-    const host = document.createElement('breakwater-notice');
-    // A shadow root keeps the site's styles out of the notice and ours out of the site.
+  function createQuestion() {
+    const host = document.createElement('drystone-question');
+    // A closed shadow root keeps the site's styles out, and keeps the site from reading what is typed.
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = `
-      :host { all: initial; position: fixed; inset: auto 0 12vh; z-index: 2147483000; display: flex;
+      :host { all: initial; position: fixed; inset: 26vh 0 auto; z-index: 2147483000; display: flex;
         justify-content: center; pointer-events: none; }
-      p { margin: 0 16px; padding: 12px 18px; max-width: 42ch; background: #f2d487; color: #14242e;
-        border-radius: 14px 9px 16px 8px; font: 500 15px/1.4 system-ui, sans-serif; text-align: center; }`;
-    const text = document.createElement('p');
-    text.setAttribute('role', 'status');
-    text.textContent = `This ${NAMES[site]} feed is hidden. Search for what you came for.`;
-    shadow.append(style, text);
+      div { position: relative; width: min(480px, 100vw - 32px); pointer-events: auto; }
+      svg { position: absolute; right: 22px; top: -62px; width: 104px; height: 74px; }
+      form { position: relative; box-sizing: border-box; margin: 0; padding: 26px 28px 24px; background: #f2d487; color: #14242e;
+        border-radius: 22px 13px 26px 11px; font: 500 16px/1.4 system-ui, sans-serif; }
+      label { display: block; margin-bottom: 14px; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+      span { display: flex; gap: 8px; }
+      input { flex: 1; min-width: 0; box-sizing: border-box; height: 46px; padding: 0 14px; border: 2px solid #14242e;
+        border-radius: 11px 8px 12px 7px; background: #fff; color: #14242e; font: inherit; }
+      button { height: 46px; padding: 0 18px; border: 0; border-radius: 8px 12px 7px 11px; background: #14242e; color: #fff;
+        font: inherit; font-weight: 700; cursor: pointer; }
+      :focus-visible { outline: 3px solid #a3106a; outline-offset: 2px; }`;
+
+    const input = document.createElement('input');
+    Object.assign(input, { id: 'answer', type: 'search', autocomplete: 'off', placeholder: `Search ${NAMES[site]}` });
+    const label = Object.assign(document.createElement('label'), { htmlFor: 'answer', textContent: 'What did you come for?' });
+    const button = Object.assign(document.createElement('button'), { textContent: 'Find it' });
+    const row = document.createElement('span');
+    row.append(input, button);
+    const form = document.createElement('form');
+    form.append(label, row);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const answer = input.value.trim();
+      if (answer) location.assign(searchPath(site, answer));
+      else input.focus();
+    });
+
+    const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    picture.setAttribute('viewBox', '0 0 120 86');
+    picture.setAttribute('aria-hidden', 'true');
+    picture.append(drawSheep({ wool: '#dcecf3' }));
+    const card = document.createElement('div');
+    card.append(picture, form);
+    shadow.append(style, card);
     return host;
+  }
+
+  // Sites treat single letters as shortcuts ("k" pauses YouTube), so typing here must not reach them.
+  for (const type of ['keydown', 'keypress', 'keyup']) {
+    window.addEventListener(type, (event) => {
+      if (question && event.target === question) event.stopImmediatePropagation();
+    }, true);
   }
 
   /** Small clicks the sites need once per page, tried until the button exists. */
@@ -121,7 +155,7 @@
     runPageTask();
   }, 1000);
 
-  root.dataset.breakwaterSite = site;
+  root.dataset.drystoneSite = site;
   path = location.pathname;
   loadMode();
 })();

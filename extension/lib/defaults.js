@@ -1,7 +1,7 @@
 export const MODES = ['off', 'calm', 'strict', 'essentials'];
 export const DIFFICULTIES = ['easy', 'steady', 'locked'];
 export const SCOPES = ['block', 'allow'];
-export const FEED_SITES = ['youtube', 'instagram', 'x', 'facebook', 'reddit'];
+export const FEED_SITES = ['youtube', 'x', 'reddit'];
 
 export const MIN_SESSION_MINUTES = 5;
 export const MAX_SESSION_MINUTES = 240;
@@ -12,7 +12,8 @@ export const PASSES_PER_DAY = 3;
 export const HISTORY_DAYS = 90;
 
 export const DEFAULT_SETTINGS = {
-  feedModes: { youtube: 'calm', instagram: 'calm', x: 'calm', facebook: 'calm', reddit: 'calm' },
+  tracking: false, // Off until the person says yes on the welcome page.
+  feedModes: { youtube: 'strict', x: 'strict', reddit: 'strict' },
   strictInSessions: true,
   blockList: [
     'instagram.com', 'tiktok.com', 'x.com', 'twitter.com', 'facebook.com',

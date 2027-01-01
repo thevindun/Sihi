@@ -8,25 +8,25 @@
 (() => {
   const SITES = {
     'youtube.com': 'youtube',
-    'instagram.com': 'instagram',
     'x.com': 'x',
     'twitter.com': 'x',
-    'facebook.com': 'facebook',
     'reddit.com': 'reddit',
   };
 
   const siteForHost = (host) => SITES[host.replace(/^(www|old)\./, '')] ?? null;
 
+  /** Where each site keeps its own search, so an answer to "What did you come for?" goes straight there. */
+  const SEARCH = {
+    youtube: '/results?search_query=',
+    x: '/search?q=',
+    reddit: '/search/?q=',
+  };
+
+  const searchPath = (site, query) => SEARCH[site] + encodeURIComponent(query);
+
   const goTo = (redirect) => ({ redirect });
   const HIDE = { hideFeed: true };
   const SHOW = {};
-
-  /** In a swipeable player, the one that was opened is fine; the next one is the feed. */
-  function isNextInSeries(path, previousPath, pattern) {
-    const current = path.match(pattern)?.[1];
-    const previous = previousPath?.match(pattern)?.[1];
-    return Boolean(current && previous && current !== previous);
-  }
 
   const RULES = {
     youtube({ path, strict, essentials }) {
@@ -38,27 +38,10 @@
       return SHOW;
     },
 
-    instagram({ path, previousPath, strict, essentials }) {
-      if (/^\/(reels|explore)\/?$/.test(path)) return goTo('/');
-      if (isNextInSeries(path, previousPath, /^\/reels?\/([\w-]+)/)) return goTo('/');
-      if (path === '/' && essentials) return goTo('/direct/inbox/');
-      if (path === '/' && strict) return HIDE;
-      return SHOW;
-    },
-
     x({ path, strict, essentials }) {
       if (path === '/home' && essentials) return goTo('/messages');
       if (path === '/home' && strict) return HIDE;
       if (/^\/explore(\/|$)/.test(path)) return HIDE;
-      return SHOW;
-    },
-
-    facebook({ path, previousPath, strict, essentials }) {
-      if (/^\/(reel|watch)\/?$/.test(path)) return goTo('/');
-      if (isNextInSeries(path, previousPath, /^\/reel\/(\d+)/)) return goTo('/');
-      const home = path === '/' || path === '/home.php';
-      if (home && essentials) return goTo('/messages/');
-      if (home && strict) return HIDE;
       return SHOW;
     },
 
@@ -72,12 +55,12 @@
   };
 
   /** What to do on a page: `{ redirect }`, `{ hideFeed: true }`, or `{}` to leave it alone. */
-  function route(site, mode, path, previousPath = null) {
+  function route(site, mode, path) {
     if (mode === 'off') return SHOW;
     const essentials = mode === 'essentials';
-    const result = RULES[site]({ path, previousPath, essentials, strict: essentials || mode === 'strict' });
+    const result = RULES[site]({ path, essentials, strict: essentials || mode === 'strict' });
     return result.redirect === path ? SHOW : result;
   }
 
-  globalThis.BreakwaterRules = { siteForHost, route };
+  globalThis.DrystoneRules = { siteForHost, route, searchPath };
 })();

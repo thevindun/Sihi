@@ -133,7 +133,7 @@ test('a reached limit can be lowered but not raised or removed', () => {
 });
 
 test('sessions raise feed modes to Strict without lowering Essentials', () => {
-  const settings = { feedModes: { ...DEFAULT_SETTINGS.feedModes, x: 'essentials', reddit: 'off' } };
+  const settings = { feedModes: { ...DEFAULT_SETTINGS.feedModes, x: 'essentials', reddit: 'off', youtube: 'calm' } };
   const modes = effectiveModes(makeState({ session: {}, settings }), NOON);
   assert.deepEqual([modes.youtube, modes.x, modes.reddit], ['strict', 'essentials', 'strict']);
   assert.equal(effectiveModes(makeState({ settings }), NOON).reddit, 'off');
@@ -144,7 +144,8 @@ test('settings are cleaned, deduplicated and rejected when invalid', () => {
   const clean = (patch) => cleanSettings({ ...structuredClone(DEFAULT_SETTINGS), ...patch });
   assert.deepEqual(clean({ blockList: ['https://www.Reddit.com/r/a', 'reddit.com'] }).blockList, ['reddit.com']);
   assert.throws(() => clean({ blockList: ['redit'] }), /isn't a site address/);
-  assert.throws(() => clean({ limits: { 'x.com': 0 } }), /between 1 and 1440/);
+  assert.throws(() => clean({ tracking: true, limits: { 'x.com': 0 } }), /between 1 and 1440/);
+  assert.throws(() => clean({ tracking: false, limits: { 'x.com': 5 } }), /site timing/);
   assert.throws(() => clean({ schedules: [schedule({ end: '09:00' })] }), /must be different/);
   assert.throws(() => clean({ schedules: [schedule({ days: [] })] }), /at least one day/);
   assert.throws(() => clean({ feedModes: { youtube: 'loud' } }), /not available/);
