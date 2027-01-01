@@ -51,6 +51,13 @@ async function step(name, run) {
   console.log(`ok  ${name}`);
 }
 
+/** A tab that changed pages behind another one can report a size of zero, and only a real resize wakes it. */
+async function bringForward(page) {
+  await page.bringToFront();
+  await page.setViewportSize({ width: 1201, height: 860 });
+  await page.setViewportSize({ width: 1200, height: 860 });
+}
+
 async function openPopup() {
   const page = await context.newPage();
   await page.setViewportSize({ width: 360, height: 700 });
@@ -225,6 +232,7 @@ try {
     await popup.screenshot({ path: `${shots}popup-running.png`, fullPage: true });
     await site.goto('https://x.com/home').catch(() => {});
     await site.waitForURL(ui('blocked.html#*'));
+    await bringForward(site);
     await site.waitForTimeout(600);
     await site.screenshot({ path: `${shots}blocked.png` });
     await setStorage({ endRequests: { [session.id]: Date.now() - 1000 } });
@@ -233,8 +241,7 @@ try {
   });
 
   await step('the blocked page notices that the session ended', async () => {
-    await site.bringToFront();
-    await site.setViewportSize({ width: 1200, height: 860 }); // A tab that sat behind another can report a size of zero.
+    await bringForward(site);
     await site.getByText('x.com is open again').waitFor();
     await site.getByRole('button', { name: 'Open x.com' }).click();
     await site.waitForURL('https://x.com/**');
