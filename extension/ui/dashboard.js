@@ -1,19 +1,21 @@
 import { clockTime, freezingSession } from '../lib/engine.js';
-import { GOOD_DAY_MINUTES, REST_DAYS, goodDays, homeSoFar, nextArrival } from '../lib/bond.js';
+import { GOOD_DAY_MINUTES, REST_DAYS, goodDays, lightOf, nextMilestone, recentDays } from '../lib/bond.js';
+import { MAX_THINGS } from '../lib/defaults.js';
 import { GROUPS } from '../lib/groups.js';
 import { focusScore, getDay, secondsOn, sum } from '../lib/history.js';
 import { PRIVACY_URL, REPORT_URL } from '../lib/links.js';
 import { normalizeDomain } from '../lib/sites.js';
 import {
-  DIFFICULTY_TEXT, FIREFLY_MINUTES, attempt, choices, difficultyOptions, formatDuration, h, modeOptions, region,
+  DIFFICULTY_TEXT, attempt, choices, difficultyOptions, formatDuration, h, modeOptions, region,
   scopeOptions, thoughtForm, watchState,
 } from './shared.js';
-import { forest } from './art.js';
-import { hourChart, lightsIn } from './chart.js';
+import { dayDisc, eclipse } from './art.js';
+import { hourChart } from './chart.js';
 
 const { SITES, matchesOf } = globalThis.SihiSites;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TOP_SITES = 8;
+const CALENDAR_DAYS = 28;
 const $ = (id) => document.getElementById(id);
 const alertLine = () => h('p', { class: 'error', role: 'alert' });
 
@@ -35,36 +37,41 @@ showSection();
 
 // Today -----------------------------------------------------------------------------
 
-function today({ day, limits, tracking, good, focusSeconds }) {
+function today({ day, recent, limits, tracking, good, focusSeconds }) {
   const score = focusScore(day);
   const focus = sum(day.focus);
   const sites = Object.entries(day.sites)
     .filter(([, seconds]) => seconds >= 60)
     .sort(([, a], [, b]) => b - a)
     .slice(0, TOP_SITES);
-  const lights = sum(day.focus.map(lightsIn));
-  const next = nextArrival(focusSeconds);
+  const given = Object.entries(day.given ?? {}).filter(([, seconds]) => seconds >= 60).sort(([, a], [, b]) => b - a);
+  const next = nextMilestone(focusSeconds);
   return [
-    h('h2', {}, 'Today'),
-    h('div', { class: 'field' }, forest({
-      width: 800, height: 270, count: lights, lit: lights, home: homeSoFar(focusSeconds),
-      mood: focus >= GOOD_DAY_MINUTES * 60 ? 'watching' : 'sleepy',
-    })),
+    h('div', { class: 'hero' }, eclipse({ width: 820, height: 300, x: 0.77, y: 0.5, radius: 88, light: lightOf(day) }),
+      h('div', {},
+        h('h2', {}, focus >= 60 ? `${formatDuration(focus)} for what matters` : 'Today is still yours'),
+        given.length
+          ? h('ul', {}, given.map(([name, seconds]) => h('li', { class: 'thing' }, h('span', {}, name), h('span', { class: 'soft' }, formatDuration(seconds)))))
+          : h('p', { class: 'soft' }, 'Start a session from the Sihi button in the toolbar, and the light comes back as you go.'))),
     h('div', { class: 'facts' },
-      h('div', {}, h('p', { class: 'big' }, `${good} good ${good === 1 ? 'day' : 'days'}`),
-        h('p', { class: 'soft' }, `A good day is ${GOOD_DAY_MINUTES} minutes of focus. Rest up to ${REST_DAYS} days in a row and the count stays.`)),
-      next
-        ? h('div', {}, h('p', { class: 'big' }, `${formatDuration(next.left * 60)} to go`), h('p', { class: 'soft' }, `More focus, and ${next.arrives}. Nothing here is ever taken away.`))
-        : h('div', {}, h('p', { class: 'big' }, 'Everyone is home'), h('p', { class: 'soft' }, 'Moon, orchids, a friend and the stars. Thank you.'))),
-    score !== null && h('div', { class: 'score' }, h('strong', {}, String(score)),
-      h('p', {}, 'Focus score: the share of your browsing today that was away from your blocked sites, out of 100.')),
-    !tracking && h('p', {}, 'Site timing is off, so there is no focus score. ', h('a', { href: '#data' }, 'Turn it on under Your data.')),
-    tracking && score === null && h('p', {}, 'Your focus score appears after 5 minutes of browsing.'),
+      h('div', {}, h('strong', {}, `${good} good ${good === 1 ? 'day' : 'days'}`),
+        h('p', { class: 'soft' }, `A good day is ${GOOD_DAY_MINUTES} minutes. Up to ${REST_DAYS} days of rest in a row don't break the count.`)),
+      h('div', {}, h('strong', {}, formatDuration(focusSeconds)),
+        h('p', { class: 'soft' }, next ? `Given so far. ${formatDuration(next.left)} until hour ${next.hours}.` : 'Given so far.')),
+      h('div', {}, h('strong', {}, score === null ? 'No score yet' : `${score} of 100`),
+        h('p', { class: 'soft' }, tracking
+          ? `Focus score: the share of today's browsing that was away from your blocked sites.${score === null ? ' It starts after 5 minutes.' : ''}`
+          : ['Focus score needs site timing. ', h('a', { href: '#data' }, 'Turn it on')]))),
+    h('div', { class: 'group' }, h('h3', {}, 'The last four weeks'),
+      h('ul', { class: 'days' }, recent.map(({ at, light, seconds }) => {
+        const text = `${new Date(at).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}: ${formatDuration(seconds)}`;
+        return h('li', { title: text, 'aria-label': text }, dayDisc(light));
+      }))),
     h('div', { class: 'group' },
-      h('h3', {}, `${formatDuration(focus)} focused, ${lights} ${lights === 1 ? 'firefly' : 'fireflies'} lit`),
+      h('h3', {}, 'By hour'),
       hourChart(day),
       h('div', { class: 'key soft' },
-        h('span', {}, h('i'), `Focus, one firefly per ${FIREFLY_MINUTES} minutes`),
+        h('span', {}, h('i'), 'Focus'),
         h('span', { class: 'drift' }, h('i'), 'Time on distracting sites'))),
     day.sessions.length > 0 && h('div', { class: 'group' }, h('h3', {}, 'Sessions'),
       h('ul', { class: 'rows' }, day.sessions.map(({ intention, start, end, completed }) => h('li', {},
@@ -81,6 +88,31 @@ function today({ day, limits, tracking, good, focusSeconds }) {
       h('ul', { class: 'rows' }, day.passes.map(({ host, reason, at }) => h('li', {},
         h('span', { class: 'name' }, host), h('span', {}, reason), h('span', { class: 'soft' }, clockTime(at)))))),
     h('p', { class: 'soft' }, `Sihi stopped ${day.blocked} ${day.blocked === 1 ? 'visit' : 'visits'} to blocked sites today.`),
+  ];
+}
+
+// What matters -----------------------------------------------------------------------
+
+function things({ settings, frozen, given }) {
+  const output = alertLine();
+  const names = settings.things ?? [];
+  const totals = Object.entries(given).filter(([, seconds]) => seconds >= 60).sort(([, a], [, b]) => b - a);
+  return [
+    h('h2', {}, 'What matters'),
+    h('p', { class: 'soft' }, 'What do you want more time for? These are one click away whenever a feed is about to start.'),
+    h('form', {
+      class: 'things',
+      async onsubmit(event) {
+        event.preventDefault();
+        await attempt(output, 'updateSettings', { things: new FormData(event.target).getAll('thing') });
+      },
+    },
+    Array.from({ length: MAX_THINGS }, (_, index) => h('input', {
+      type: 'text', name: 'thing', maxLength: 40, value: names[index] ?? '', disabled: frozen, 'aria-label': `Thing ${index + 1}`,
+    })),
+    h('button', { class: 'primary', disabled: frozen }, 'Save'), output),
+    totals.length > 0 && h('div', { class: 'group' }, h('h3', {}, 'All the time you have given'),
+      h('ul', { class: 'rows' }, totals.map(([name, seconds]) => h('li', {}, h('span', { class: 'name' }, name), h('span', {}, formatDuration(seconds)))))),
   ];
 }
 
@@ -106,7 +138,7 @@ function feeds({ settings, frozen }) {
 
   return [
     h('h2', {}, 'Feeds'),
-    h('p', {}, 'Choose where Sihi asks "What did you come for?" before the feed. Chrome will check with you the first time you add a site.'),
+    h('p', { class: 'soft' }, 'Choose where you\'re asked "What did you come for?" before the feed. Chrome will check with you the first time you add a site.'),
     h('div', {}, SITES.map((site) => h('div', { class: 'feed' },
       h('h3', {}, site.name),
       choices({
@@ -304,6 +336,7 @@ function deleteButton(output) {
 }
 
 const drawToday = region($('today'), today);
+const drawThings = region($('things'), things);
 const drawFeeds = region($('feeds'), feeds);
 const drawSites = region($('sites'), sites);
 const drawSchedule = region($('schedule'), schedule);
@@ -318,8 +351,9 @@ await watchState((state) => {
 
   const view = { settings: state.settings, frozen: Boolean(session) };
   drawToday({
-    day: getDay(state.days, now), limits: state.settings.limits, tracking: state.settings.tracking, good: goodDays(state.days, now), focusSeconds: state.focusSeconds,
+    day: getDay(state.days, now), recent: recentDays(state.days, now, CALENDAR_DAYS), limits: state.settings.limits, tracking: state.settings.tracking, good: goodDays(state.days, now), focusSeconds: state.focusSeconds,
   });
+  drawThings({ ...view, given: state.given });
   drawFeeds(view);
   drawSites(view);
   drawSchedule(view);

@@ -4,7 +4,7 @@
  */
 import {
   DIFFICULTIES, FEED_SITES, MODES, SCOPES, MIN_SESSION_MINUTES, MAX_SESSION_MINUTES,
-  STEADY_CONFIRM_MS, STEADY_WAIT_MS, PASSES_PER_DAY, BROWSES_PER_DAY,
+  STEADY_CONFIRM_MS, STEADY_WAIT_MS, PASSES_PER_DAY, BROWSES_PER_DAY, MAX_THINGS,
 } from './defaults.js';
 import { findMatch, hostOf, matchesDomain, normalizeDomain } from './sites.js';
 import { getDay, secondsOn } from './history.js';
@@ -185,6 +185,7 @@ function requireAllowList({ allowList }) {
 export function cleanSettings(raw) {
   const settings = {
     feedModes: Object.fromEntries(FEED_SITES.map((site) => [site, oneOf(MODES, raw.feedModes[site])])),
+    things: [...new Set(raw.things.map((thing) => cleanText(thing, 40)).filter(Boolean))].slice(0, MAX_THINGS),
     tracking: Boolean(raw.tracking),
     askInSessions: Boolean(raw.askInSessions),
     blockList: cleanDomains(raw.blockList),

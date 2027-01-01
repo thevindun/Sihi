@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
-  <title>Meet Sihi</title>
+  <title>Welcome to Sihi</title>
   <link rel="icon" href="../icons/32.png">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="welcome.css">
@@ -12,24 +12,26 @@
 <body>
   <div id="scene"></div>
   <main>
-    <section class="hello">
-      <h1>Hi, I'm Sihi.</h1>
-      <p>I'm a loris. I'm mostly eyes, so paying attention is what I do.
-        Open YouTube, X or Reddit and I'll ask what you came for before the feed gets to you.
-        Focus on something and I'll sit with you. Every 5 minutes lights a firefly.</p>
-    </section>
-    <section class="ask" aria-labelledby="ask">
-      <h2 id="ask">May I time the sites you visit?</h2>
-      <p>I need it for your focus score and daily limits. I keep the site's name and the seconds, never the page,
-        and nothing leaves this computer. Your sessions, and the reasons you write for visiting blocked sites,
-        stay here too. Change your mind or delete it all whenever you like.</p>
-      <div class="actions">
-        <button class="primary" id="yes">Yes, time my sites</button>
-        <button id="no">No, don't time them</button>
-      </div>
-      <p><a id="privacy" target="_blank" rel="noreferrer">Read the privacy policy</a></p>
+    <h1>What do you want more time for?</h1>
+    <p class="lead">The web is built to take it. Sihi helps you give it to what you choose, and shows you how much you did.</p>
+    <form id="form">
+      <fieldset class="things" aria-label="What you want more time for">
+        <input name="thing" maxlength="40" autofocus placeholder="A project you care about" aria-label="First thing">
+        <input name="thing" maxlength="40" placeholder="Someone to call" aria-label="Second thing">
+        <input name="thing" maxlength="40" placeholder="Something to learn" aria-label="Third thing">
+      </fieldset>
+      <section aria-labelledby="ask">
+        <h2 id="ask">May Sihi time the sites you visit?</h2>
+        <p>Your focus score and daily limits need it. Sihi keeps the site's name and the seconds, never the page.
+          These words, your sessions and your reasons for visiting blocked sites are kept too. It all stays on this
+          computer, and you can delete it any time. <a id="privacy" target="_blank" rel="noreferrer">Privacy policy</a></p>
+        <div class="actions">
+          <button class="primary" value="yes">Yes, and start</button>
+          <button value="no">Start without timing sites</button>
+        </div>
+      </section>
       <p class="error" id="error" role="alert"></p>
-    </section>
+    </form>
   </main>
 </body>
 </html>

@@ -1,14 +1,12 @@
-/* Always night, whatever the computer's theme: this is Sihi's home. */
-:root { color-scheme: dark; }
-body { height: 100vh; overflow: hidden; background: var(--night); color: #fff; }
+body { height: 100vh; overflow: hidden; }
 #scene { position: absolute; inset: 0; }
-main { position: relative; display: grid; justify-items: center; gap: 18px; padding: max(28px, 7vh) 24px 0; text-align: center; }
-h1 { font-size: clamp(38px, 6.4vw, 72px); letter-spacing: -0.01em; }
-form { display: flex; gap: 10px; width: min(100%, 620px); }
-input { flex: 1; min-width: 0; min-height: 58px !important; border-color: #fff !important; background: #fff !important; color: #0d3b34; font-size: 19px; }
-input::placeholder { color: #47695f; }
-form button { min-height: 58px; font-size: 18px; }
+main { position: relative; display: grid; justify-items: center; gap: 20px; padding: max(40px, 15vh) 24px 0; text-align: center; }
+h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.045em; }
+form { display: flex; gap: 8px; width: min(100%, 560px); padding: 7px; border: 1px solid var(--line-strong); border-radius: 16px; background: #0e1014d9; box-shadow: 0 20px 60px #000a; }
+form:focus-within { border-color: #ffcf8599; }
+input { flex: 1; min-width: 0; min-height: 46px !important; border: 0 !important; background: none !important; font-size: 18px; outline: none; }
+form button { min-height: 46px; padding-inline: 20px; }
+input:focus-visible { outline: none; }
 nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-nav button { background: #155549; border-color: #2c7a6a; color: #fff; }
-#status { font-weight: 800; }
-.error { color: #ffc2bd; }
+#give { display: grid; justify-items: center; gap: 12px; margin-top: 4vh; }
+#give:empty { display: none; }

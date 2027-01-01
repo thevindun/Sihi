@@ -15,8 +15,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/baloo-2": "^6.0.3",
-    "@fontsource-variable/nunito": "^6.0.2",
+    "@fontsource-variable/geist": "^6.0.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "playwright": "^1.63.0",

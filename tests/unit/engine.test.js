@@ -155,6 +155,7 @@ test('browsing opens one feed for a while, a few times a day, never in a session
 test('settings are cleaned, deduplicated and rejected when invalid', () => {
   const clean = (patch) => cleanSettings({ ...structuredClone(DEFAULT_SETTINGS), ...patch });
   assert.deepEqual(clean({ blockList: ['https://www.Reddit.com/r/a', 'reddit.com'] }).blockList, ['reddit.com']);
+  assert.deepEqual(clean({ things: [' Call  home ', '', 'Call home', 'Aperis', 'Read', 'Fourth'] }).things, ['Call home', 'Aperis', 'Read']);
   assert.throws(() => clean({ blockList: ['redit'] }), /isn't a site address/);
   assert.throws(() => clean({ tracking: true, limits: { 'x.com': 0 } }), /between 1 and 1440/);
   assert.throws(() => clean({ tracking: false, limits: { 'x.com': 5 } }), /site timing/);

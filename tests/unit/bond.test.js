@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { goodDays, homeSoFar, nextArrival } from '../../extension/lib/bond.js';
+import { goodDays, lightOf, nextMilestone, recentDays } from '../../extension/lib/bond.js';
 import { dayKey, emptyDay } from '../../extension/lib/history.js';
 
 const NOW = new Date(2027, 2, 15, 9).getTime();
@@ -31,11 +31,25 @@ test('the count is right across a clock change', () => {
   assert.equal(goodDays(history('xxxx'), NOW), 4);
 });
 
-test('home grows with focus and says what comes next', () => {
-  assert.deepEqual(homeSoFar(0), []);
-  assert.deepEqual(homeSoFar(300 * 60), ['moon', 'orchids']);
-  assert.equal(nextArrival(0).id, 'moon');
-  assert.equal(nextArrival(59.5 * 60).left, 1);
-  assert.equal(nextArrival(60 * 60).id, 'orchids');
-  assert.equal(nextArrival(5000 * 60), null);
+test('the light of a day grows to full at two hours', () => {
+  const day = emptyDay();
+  assert.equal(lightOf(undefined), 0);
+  day.focus[9] = 3600;
+  assert.equal(lightOf(day), 0.5);
+  day.focus[10] = 9000;
+  assert.equal(lightOf(day), 1);
+});
+
+test('the calendar runs from the oldest day to today', () => {
+  const recent = recentDays(history('x.'), NOW, 28);
+  assert.equal(recent.length, 28);
+  assert.equal(recent.at(-1).seconds, 1200);
+  assert.equal(recent.at(-2).seconds, 1199);
+  assert.equal(recent[0].seconds, 0);
+});
+
+test('the next milestone says how far away it is', () => {
+  assert.deepEqual(nextMilestone(0), { hours: 1, left: 3600 });
+  assert.deepEqual(nextMilestone(3600), { hours: 5, left: 14400 });
+  assert.equal(nextMilestone(1e9), null);
 });

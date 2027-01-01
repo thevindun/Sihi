@@ -16,6 +16,7 @@ export function emptyDay() {
     focus: Array(24).fill(0), // seconds in a session, by hour
     drift: Array(24).fill(0), // seconds on block-list sites, by hour
     blocked: 0,
+    given: {}, // what it was for -> seconds of focus
     passes: [],
     browses: 0,
     sessions: [],

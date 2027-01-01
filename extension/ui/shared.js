@@ -1,9 +1,7 @@
 /** Small helpers shared by the popup, the dashboard and the blocked page. */
 import { DEFAULT_STATE, DIFFICULTIES } from '../lib/defaults.js';
-import { forest } from './art.js';
+import { eclipse } from './art.js';
 import '../content/sites.js';
-
-export const FIREFLY_MINUTES = 5;
 
 export const DIFFICULTY_TEXT = {
   easy: { name: 'Easy', hint: 'End it whenever you like.' },
@@ -12,9 +10,9 @@ export const DIFFICULTY_TEXT = {
 };
 
 export const MODE_TEXT = {
-  off: { name: 'Off', hint: 'Sihi leaves the site alone.' },
+  off: { name: 'Off', hint: 'The site is left alone.' },
   calm: { name: 'Calm', hint: 'The feed stays, without the extras.' },
-  ask: { name: 'Ask me', hint: 'Sihi asks what you came for instead of showing the feed.' },
+  ask: { name: 'Ask me', hint: "You're asked what you came for before the feed shows." },
 };
 
 /** Sites with nothing extra to remove only need Off and Ask. */
@@ -102,16 +100,15 @@ export const scopeOptions = [
   { value: 'allow', name: 'Allow only my list' },
 ];
 
-/** The forest for a session: one firefly for every five minutes. */
-export function sessionForest({ start, end }, options) {
-  const step = FIREFLY_MINUTES * 60_000;
-  return forest({ ...options, count: Math.ceil((end - start) / step), lit: Math.floor((Date.now() - start) / step) });
+/** The eclipse for a session: the light returns as the minutes pass. */
+export function sessionEclipse({ start, end }, options) {
+  return eclipse({ ...options, light: (Date.now() - start) / (end - start) });
 }
 
 export function formatDuration(seconds) {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
 }
 
 /** "24:59", or "1:24:59" past an hour. */
@@ -144,7 +141,7 @@ export function thoughtForm() {
       event.preventDefault();
       if (await attempt(output, 'addThought', { text: input.value })) {
         input.value = '';
-        input.placeholder = 'Got it. I will remember.';
+        input.placeholder = 'Parked. It can wait.';
       }
     },
   }, input, h('button', {}, 'Park'), output);

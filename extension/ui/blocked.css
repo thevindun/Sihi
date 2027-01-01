@@ -1,10 +1,10 @@
-:root { color-scheme: dark; }
-body { min-height: 100vh; overflow-x: hidden; background: var(--night); color: #fff; }
+body { min-height: 100vh; overflow-x: hidden; }
 #scene { position: fixed; inset: 0; }
-main { position: relative; display: grid; gap: 26px; width: min(100%, 720px); padding: max(36px, 11vh) 32px 48px max(32px, 7vw); }
-#message { display: grid; justify-items: start; gap: 16px; }
-h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.015em; overflow-wrap: anywhere; }
-main p { font-size: 19px; max-width: 46ch; }
+main { position: relative; display: grid; align-content: center; gap: 28px; width: min(100%, 680px); min-height: 100vh; padding: 48px 32px 48px max(32px, 7vw); }
+#message { display: grid; justify-items: start; gap: 18px; }
+h1 { font-size: clamp(42px, 6vw, 80px); letter-spacing: -0.045em; overflow-wrap: anywhere; }
+main p { font-size: 18px; max-width: 46ch; color: var(--ink-soft); }
+main p.error { color: var(--alert); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 form.pass { display: grid; gap: 10px; width: min(100%, 440px); }
 .thought { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; gap: 8px; }

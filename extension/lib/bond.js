@@ -1,32 +1,31 @@
 /**
- * What builds over time: the rhythm of good days, and Sihi's home.
+ * What builds over time: good days, and hours given to what matters.
  *
- * Both only ever grow or pause. Nothing dies, decays or is taken back, and nothing is random,
- * because Sihi is meant to loosen the grip of those tricks, not to use them.
+ * Both only ever grow or pause. Nothing is taken back and nothing is random, because Sihi is meant
+ * to loosen the grip of those tricks, not to use them.
  */
 import { dayKey, sum } from './history.js';
 
 export const GOOD_DAY_MINUTES = 20;
 export const REST_DAYS = 2;
+export const FULL_LIGHT_MINUTES = 120; // A day's disc is completely clear at two hours of focus.
 
-/** In the order they arrive. `minutes` is all the focus time there has ever been. */
-export const HOME = [
-  { id: 'moon', minutes: 60, arrives: 'the moon comes out' },
-  { id: 'orchids', minutes: 300, arrives: 'the orchids bloom' },
-  { id: 'friend', minutes: 900, arrives: 'a friend moves in' },
-  { id: 'stars', minutes: 1800, arrives: 'the sky clears and the stars come out' },
-];
+const MILESTONE_HOURS = [1, 5, 10, 25, 50, 100, 250, 500, 1000];
 
 const isGoodDay = (day) => Boolean(day) && sum(day.focus) >= GOOD_DAY_MINUTES * 60;
 
+/** Noon, so that a clock change can't push a date into the day before or after. */
+function daysBack(now, back) {
+  const date = new Date(now);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - back, 12).getTime();
+}
+
 /** Good days in a row, where up to two days of rest don't break the row. Today never counts as missed. */
 export function goodDays(days, now) {
-  const date = new Date(now);
   let count = 0;
   let missed = 0;
   for (let back = 0; missed <= REST_DAYS; back += 1) {
-    const day = days[dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() - back, 12).getTime())];
-    if (isGoodDay(day)) {
+    if (isGoodDay(days[dayKey(daysBack(now, back))])) {
       count += 1;
       missed = 0;
     } else if (back > 0) {
@@ -36,12 +35,18 @@ export function goodDays(days, now) {
   return count;
 }
 
-export function homeSoFar(focusSeconds) {
-  return HOME.filter(({ minutes }) => focusSeconds >= minutes * 60).map(({ id }) => id);
+export const lightOf = (day) => (day ? Math.min(1, sum(day.focus) / (FULL_LIGHT_MINUTES * 60)) : 0);
+
+/** The last `length` days, oldest first. */
+export function recentDays(days, now, length) {
+  return Array.from({ length }, (_, index) => {
+    const at = daysBack(now, length - 1 - index);
+    return { at, light: lightOf(days[dayKey(at)]), seconds: sum(days[dayKey(at)]?.focus ?? []) };
+  });
 }
 
-/** The next thing to arrive and how many minutes of focus away it is, or null when all are here. */
-export function nextArrival(focusSeconds) {
-  const next = HOME.find(({ minutes }) => focusSeconds < minutes * 60);
-  return next ? { ...next, left: Math.ceil(next.minutes - focusSeconds / 60) } : null;
+/** The next round number of hours and how far away it is, or null past the last one. */
+export function nextMilestone(focusSeconds) {
+  const hours = MILESTONE_HOURS.find((milestone) => focusSeconds < milestone * 3600);
+  return hours ? { hours, left: hours * 3600 - focusSeconds } : null;
 }

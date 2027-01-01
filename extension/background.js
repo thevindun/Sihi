@@ -96,7 +96,12 @@ async function creditElapsed(state, now) {
   const { cursor } = await chrome.storage.session.get('cursor');
   if (!cursor) return;
   const seconds = Math.min((now - cursor.at) / 1000, MAX_CREDIT_SECONDS);
-  if (seconds > 0) state.focusSeconds += creditTime(ensureDay(state.days, now), cursor, seconds, new Date(now).getHours());
+  if (seconds <= 0) return;
+  const day = ensureDay(state.days, now);
+  const focused = creditTime(day, cursor, seconds, new Date(now).getHours());
+  if (!focused) return;
+  state.focusSeconds += focused;
+  for (const totals of [day.given, state.given]) totals[cursor.intention] = (totals[cursor.intention] ?? 0) + focused;
 }
 
 async function currentCursor(state, now) {
@@ -104,11 +109,13 @@ async function currentCursor(state, now) {
   // Watching a video looks idle to Chrome, so an audible tab still counts.
   const watching = state.settings.tracking && tab && !tab.incognito && (presence === 'active' || (presence === 'idle' && tab.audible));
   const host = watching ? hostOf(tab.url) : null;
+  const [session] = presence === 'locked' ? [] : activeSessions(state, now);
   return {
     at: now,
     host,
     drifting: Boolean(host && findMatch(host, state.settings.blockList)),
-    focusing: presence !== 'locked' && activeSessions(state, now).length > 0,
+    focusing: Boolean(session),
+    intention: session?.intention,
   };
 }
 
@@ -171,8 +178,8 @@ async function syncScripts({ settings }) {
 async function updateChrome(state, now) {
   const [session] = activeSessions(state, now).sort((a, b) => b.end - a.end);
   const minutes = session ? Math.ceil((session.end - now) / 60_000) : 0;
-  await chrome.action.setBadgeBackgroundColor({ color: '#FFB21F' });
-  await chrome.action.setBadgeTextColor({ color: '#082822' });
+  await chrome.action.setBadgeBackgroundColor({ color: '#FFCF85' });
+  await chrome.action.setBadgeTextColor({ color: '#1D1305' });
   await chrome.action.setBadgeText({ text: minutes ? shortMinutes(minutes) : '' });
 
   const boundary = nextBoundary(state, now);
@@ -186,8 +193,8 @@ function notifyFinished({ intention, start, end }) {
   chrome.notifications.create({
     type: 'basic',
     iconUrl: chrome.runtime.getURL('icons/128.png'),
-    title: 'You did it',
-    message: `${Math.round((end - start) / 60_000)} minutes on "${intention}". Sihi is very pleased.`,
+    title: `${Math.round((end - start) / 60_000)} minutes for ${intention}`,
+    message: 'That time was yours, and you kept it.',
   });
 }
 

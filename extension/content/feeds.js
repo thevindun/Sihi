@@ -66,6 +66,7 @@
   // These sites change pages without reloading. The event is instant; the timer catches the rest.
   globalThis.navigation?.addEventListener('currententrychange', checkPath);
   setInterval(() => {
+    if (document.hidden) return; // Costs nothing in the tabs you aren't looking at.
     checkPath();
     if (mode !== 'off' && !taskDone) taskDone = TASKS[site.id]?.() ?? true;
   }, 1000);

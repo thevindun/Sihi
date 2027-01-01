@@ -6,7 +6,7 @@ Sihi has no server, accounts, analytics or ads. It makes no network requests. No
 
 ## What it keeps on your computer
 
-- **Always:** your settings, site lists and schedules; your sessions and what you called them; thoughts you park; your total focus time; how many times a site was blocked or a feed was browsed; and the site and reason each time you ask to visit a blocked site.
+- **Always:** your settings, site lists and schedules; the things you want more time for; your sessions, what you called them and the time each got; thoughts you park; your total focus time; how many times a site was blocked or a feed was browsed; and the site and reason each time you ask to visit a blocked site.
 - **Only if you say yes:** the names of the sites you visit and the seconds you spend on them, such as "reddit.com, 240". Never the page, its address or its contents. This is off until you turn it on.
 
 Nothing is recorded in incognito windows. Only the last 90 days that have any history are kept.

@@ -73,9 +73,14 @@ try {
     const days = Object.values(await getStorage('days') ?? {});
     assert.ok(days.every((day) => Object.keys(day.sites).length === 0), JSON.stringify(days));
     await dashboard.screenshot({ path: `${shots}welcome.png` });
-    await dashboard.getByRole('button', { name: 'Yes, time my sites' }).click();
+    await dashboard.getByLabel('First thing').fill('Aperis');
+    await dashboard.getByLabel('Second thing').fill('Call home');
+    await dashboard.screenshot({ path: `${shots}welcome.png` });
+    await dashboard.getByRole('button', { name: 'Yes, and start' }).click();
     await dashboard.waitForURL(ui('dashboard.html'));
-    assert.equal((await getStorage('settings')).tracking, true);
+    const settings = await getStorage('settings');
+    assert.equal(settings.tracking, true);
+    assert.deepEqual(settings.things, ['Aperis', 'Call home']);
   });
 
   const question = site.frameLocator('iframe.sihi-question');
@@ -105,6 +110,16 @@ try {
     await setStorage({ browsing: {} });
     await dashboard.evaluate(() => chrome.runtime.sendMessage({ action: 'sync' }));
     await site.locator('#feed').waitFor({ state: 'hidden' });
+  });
+
+  await step('a feed can be traded for time on something that matters', async () => {
+    await site.goto('https://www.youtube.com/');
+    await question.getByRole('button', { name: 'Aperis' }).click();
+    await question.getByText('Aperis has your time until').waitFor();
+    const { intention, id: sessionId } = await getStorage('session');
+    assert.equal(intention, 'Aperis');
+    await dashboard.evaluate((value) => chrome.runtime.sendMessage({ action: 'endSession', payload: { id: value } }), sessionId);
+    await question.getByText('Or give 25 minutes to').waitFor();
   });
 
   await step('Calm keeps the home feed but hides Shorts, on a page already open', async () => {
@@ -170,7 +185,7 @@ try {
     await site.goto('https://www.reddit.com/');
     await popup.bringToFront();
     await popup.screenshot({ path: `${shots}popup-start.png`, fullPage: true });
-    await popup.getByLabel('What are we working on?').fill('Databases assignment');
+    await popup.getByRole('textbox', { name: 'What gets your time?' }).fill('Databases assignment');
     await popup.getByLabel('Steady').check();
     await popup.getByRole('button', { name: 'Start focusing' }).click();
     await popup.getByRole('timer').waitFor();
@@ -178,7 +193,7 @@ try {
     await site.getByRole('heading', { name: 'Databases assignment' }).waitFor();
     assert.equal(await site.getByText('I need it for').count(), 0);
     await site.goto('https://www.youtube.com/');
-    await question.getByText('You\'re on "Databases assignment"').waitFor();
+    await question.getByText('Databases assignment has your time').waitFor();
     assert.equal(await question.getByRole('button', { name: /Just browse/ }).count(), 0);
   });
 
@@ -206,11 +221,11 @@ try {
     await popup.getByText('You can end it in').waitFor();
     assert.ok(await popup.getByRole('button', { name: 'End session', exact: true }).isDisabled());
     await setStorage({ session: { ...session, start: Date.now() - 12 * 60_000, end: Date.now() + 13 * 60_000 } });
-    await popup.locator('.firefly').first().waitFor();
+    await popup.waitForTimeout(600);
     await popup.screenshot({ path: `${shots}popup-running.png`, fullPage: true });
     await site.goto('https://x.com/home').catch(() => {});
     await site.waitForURL(ui('blocked.html#*'));
-    await site.locator('.firefly').first().waitFor();
+    await site.waitForTimeout(600);
     await site.screenshot({ path: `${shots}blocked.png` });
     await setStorage({ endRequests: { [session.id]: Date.now() - 1000 } });
     await popup.getByRole('button', { name: 'End session', exact: true }).and(popup.locator(':enabled')).click();
@@ -218,6 +233,8 @@ try {
   });
 
   await step('the blocked page notices that the session ended', async () => {
+    await site.bringToFront();
+    await site.setViewportSize({ width: 1200, height: 860 }); // A tab that sat behind another can report a size of zero.
     await site.getByText('x.com is open again').waitFor();
     await site.getByRole('button', { name: 'Open x.com' }).click();
     await site.waitForURL('https://x.com/**');
@@ -293,19 +310,46 @@ try {
     const [day] = Object.values(days);
     Object.assign(day.sites, { 'github.com': 7900, 'youtube.com': 1810, 'learn.ualberta.ca': 3300, 'reddit.com': 900 });
     [0, 0, 0, 0, 0, 0, 0, 0, 1500, 3100, 2700, 0, 0, 3000, 1200].forEach((seconds, hour) => { day.focus[hour] = seconds; });
+    Object.assign(day.given, { Aperis: 7200, 'Databases assignment': 3600, 'Call home': 700 });
     Object.assign(day.drift, { 11: 620, 12: 1100, 14: 280 });
     const now = Date.now();
     await setStorage({ days, focusSeconds: 400 * 60, session: { id: 'done', intention: 'Databases assignment', difficulty: 'easy', scope: 'block', start: now - 50 * 60_000, end: now - 1000 } });
     await site.goto('https://www.youtube.com/').catch(() => {});
     await site.getByText("That's your 30 minutes of youtube.com.").waitFor();
     await popup.bringToFront();
-    await popup.getByText('50 minutes. You did it.').or(popup.getByText('49 minutes. You did it.')).waitFor();
+    await popup.getByText(/^(49|50) minutes for Databases assignment/).waitFor();
     await popup.screenshot({ path: `${shots}popup-done.png`, fullPage: true });
-    await popup.getByRole('button', { name: 'Thanks, Sihi' }).click();
+    await popup.getByRole('button', { name: 'Done', exact: true }).click();
     await popup.getByRole('button', { name: 'Start focusing' }).waitFor();
     await dashboard.goto(ui('dashboard.html#today'));
     await dashboard.locator('.rows .name', { hasText: 'Databases assignment' }).last().waitFor();
     await dashboard.screenshot({ path: `${shots}today.png`, fullPage: true });
+  });
+
+  await step('it stays fast with a full history', async () => {
+    const [sample] = Object.values(await getStorage('days'));
+    const keys = Array.from({ length: 90 }, (_, back) => new Date(Date.now() - back * 86_400_000).toLocaleDateString('en-CA'));
+    for (let site_ = 0; site_ < 60; site_ += 1) sample.sites[`site-${site_}.example.com`] = 120;
+    await setStorage({ days: Object.fromEntries(keys.map((key) => [key, sample])) });
+
+    const update = await dashboard.evaluate(async () => {
+      const times = [];
+      for (let run = 0; run < 15; run += 1) {
+        const start = performance.now();
+        await chrome.runtime.sendMessage({ action: 'sync' });
+        times.push(performance.now() - start);
+      }
+      return times.sort((a, b) => a - b)[7];
+    });
+    await site.bringToFront();
+    const start = Date.now();
+    await site.goto('https://x.com/home');
+    await question.getByRole('heading', { name: 'What did you come for?' }).waitFor();
+    const shown = Date.now() - start;
+    const bytes = await worker.evaluate(() => chrome.storage.local.getBytesInUse());
+    console.log(`    update ${update.toFixed(0)} ms, question ${shown} ms, storage ${(bytes / 1024).toFixed(0)} KB`);
+    assert.ok(update < 120, `an update took ${update} ms`);
+    assert.ok(shown < 1200, `the question took ${shown} ms`);
   });
 
   assert.deepEqual(problems, [], 'no errors in any page or in the worker');

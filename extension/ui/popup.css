@@ -1,23 +1,22 @@
 body { width: 372px; }
-header { position: relative; height: 184px; background: var(--night); color: #fff; }
-#scene { position: absolute; inset: 0; }
-#rhythm, #dashboard { position: absolute; top: 12px; font-size: 15px; font-weight: 800; }
-#rhythm, #dashboard { padding: 2px 12px; border-radius: 99px; background: #082822; }
-#rhythm { left: 12px; color: #ffe37a; }
-#rhythm:empty { display: none; }
-#dashboard { right: 12px; color: #fff; text-decoration: none; }
-section { display: grid; gap: 12px; padding: 16px; background: var(--panel); border-bottom: 2px solid var(--line); }
+header { position: relative; height: 196px; }
+#scene { position: absolute; inset: 0; overflow: hidden; }
+#rhythm, #dashboard { position: absolute; top: 12px; font-size: 13px; }
+#rhythm { left: 16px; color: var(--light); font-weight: 500; }
+#dashboard { right: 12px; }
+section { display: grid; gap: 12px; padding: 16px; border-top: 1px solid var(--line); }
 section:empty { display: none; }
+#session { border: 0; padding-top: 4px; }
 form { display: grid; gap: 12px; }
-h2 { font-size: 22px; }
+h2 { font-size: 23px; }
 input:not([type="radio"]) { width: 100%; }
 .minutes { display: flex; gap: 6px; }
 .minutes .choices { flex-wrap: nowrap; }
-.minutes .choices span { padding-inline: 10px; white-space: nowrap; }
-.minutes input[type="number"] { flex: 1; width: 0; min-height: 0; padding: 4px 10px; }
-.timer { font-size: 64px; line-height: 0.9; }
-.intention { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.minutes .choices span { white-space: nowrap; }
+.minutes input[type="number"] { flex: 1; width: 0; min-height: 0; padding: 4px 12px; }
+.timer { font-size: 60px; font-weight: 500; letter-spacing: -0.05em; line-height: 0.95; }
+.intention { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 .thought { grid-template-columns: 1fr auto; gap: 8px; }
 .thought .error { grid-column: 1 / -1; }
 .stack { display: grid; gap: 8px; }
-.stack .soft { font-size: 15px; }
+.stack .soft { font-size: 13px; }

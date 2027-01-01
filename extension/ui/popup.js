@@ -1,12 +1,13 @@
 import { MIN_SESSION_MINUTES, MAX_SESSION_MINUTES } from '../lib/defaults.js';
 import { activeSessions, clockTime, freezingSession } from '../lib/engine.js';
-import { goodDays, homeSoFar } from '../lib/bond.js';
+import { goodDays, lightOf } from '../lib/bond.js';
+import { getDay } from '../lib/history.js';
 import { findMatch, hostOf } from '../lib/sites.js';
 import {
-  DIFFICULTY_TEXT, FIREFLY_MINUTES, attempt, choices, countdown, difficultyOptions, h, modeOptions, region, scopeOptions,
-  send, sessionForest, thoughtForm, watchState,
+  DIFFICULTY_TEXT, attempt, choices, countdown, difficultyOptions, h, modeOptions, region, scopeOptions,
+  send, sessionEclipse, thoughtForm, watchState,
 } from './shared.js';
-import { forest } from './art.js';
+import { eclipse } from './art.js';
 
 const LENGTHS = [25, 50, 90];
 const $ = (id) => document.getElementById(id);
@@ -20,11 +21,16 @@ const feedSite = host && globalThis.SihiSites.siteFor(new URL(tab.url).origin);
 
 // Start a session ---------------------------------------------------------------
 
-function startForm() {
-  const draft = { minutes: LENGTHS[0], difficulty: 'easy', scope: 'block' };
+function startForm(things) {
+  const draft = { thing: things[0], minutes: LENGTHS[0], difficulty: 'easy', scope: 'block' };
   const output = h('p', { class: 'error', role: 'alert' });
   const hint = h('p', { class: 'soft' }, DIFFICULTY_TEXT.easy.hint);
-  const intention = h('input', { maxLength: 120, autofocus: true, placeholder: 'My essay, second draft', 'aria-label': 'What are we working on?' });
+  const intention = h('input', { maxLength: 120, autofocus: true, placeholder: things.length ? 'Something else' : 'My essay', 'aria-label': 'What gets your time?' });
+  const picks = choices({
+    name: 'thing', label: 'What you want more time for', value: draft.thing,
+    options: things.map((thing) => ({ value: thing, name: thing })),
+    onchange: (thing) => { draft.thing = thing; intention.value = ''; },
+  });
   const custom = h('input', {
     type: 'number', min: MIN_SESSION_MINUTES, max: MAX_SESSION_MINUTES, placeholder: 'Other', 'aria-label': 'Other length in minutes',
   });
@@ -37,14 +43,15 @@ function startForm() {
     for (const radio of lengths.querySelectorAll('input')) radio.checked = !custom.value && Number(radio.value) === draft.minutes;
   });
 
-  return [h('h2', {}, 'What are we working on?'), h('form', {
+  return [h('h2', {}, 'What gets your time?'), h('form', {
     noValidate: true,
     onsubmit(event) {
       event.preventDefault();
       const minutes = custom.value ? Number(custom.value) : draft.minutes;
-      attempt(output, 'startSession', { ...draft, minutes, intention: intention.value });
+      attempt(output, 'startSession', { ...draft, minutes, intention: intention.value.trim() || draft.thing });
     },
   },
+  things.length > 0 && picks,
   intention,
   h('div', { class: 'minutes' }, lengths, custom),
   h('div', { class: 'stack' },
@@ -65,7 +72,7 @@ function startForm() {
 function runningSession({ session, readyAt }) {
   return [
     h('p', { class: 'intention' }, session.intention),
-    h('p', { class: 'timer big' }, countdown(session.end)),
+    h('p', { class: 'timer' }, countdown(session.end)),
     endControls(session, readyAt),
   ];
 }
@@ -91,12 +98,10 @@ function endControls(session, readyAt) {
 
 /** Shown after a session runs to its end, until the person has seen it. */
 function celebration({ intention, start, end }) {
-  const minutes = Math.round((end - start) / 60_000);
-  const lights = Math.floor(minutes / FIREFLY_MINUTES);
   return [
-    h('h2', {}, `${minutes} minutes. You did it.`),
-    h('p', {}, `That was "${intention}", and ${lights} ${lights === 1 ? 'firefly is' : 'fireflies are'} out because of it.`),
-    h('button', { class: 'primary', onclick: () => send('seenFinished') }, 'Thanks, Sihi'),
+    h('h2', {}, `${Math.round((end - start) / 60_000)} minutes for ${intention}.`),
+    h('p', { class: 'soft' }, 'That time was yours, and you kept it.'),
+    h('button', { class: 'primary', onclick: () => send('seenFinished') }, 'Done'),
   ];
 }
 
@@ -123,15 +128,14 @@ function siteControls({ settings, frozen }) {
   ].filter(Boolean);
 }
 
-const drawSession = region($('session'), ({ session, readyAt, finished }) => {
+const drawSession = region($('session'), ({ session, readyAt, finished, things }) => {
   if (session) return runningSession({ session, readyAt });
-  return finished ? celebration(finished) : startForm();
+  return finished ? celebration(finished) : startForm(things);
 });
-const drawScene = region($('scene'), ({ session, finished, home }) => {
-  const size = { width: 372, height: 184, home };
-  if (session) return sessionForest(session, { ...size, mood: 'watching' });
-  if (finished) return sessionForest(finished, { ...size, mood: 'happy' });
-  return forest({ ...size, mood: 'curious' });
+const drawScene = region($('scene'), ({ session, finished, light }) => {
+  const size = { width: 372, height: 196, radius: 56, y: 0.54 };
+  if (session) return sessionEclipse(session, size);
+  return finished ? eclipse({ ...size, light: 1, burst: true, label: 'All of the light is back.' }) : eclipse({ ...size, light });
 });
 const drawSite = region($('site'), siteControls);
 const drawRhythm = region($('rhythm'), (days) => (days ? `${days} good ${days === 1 ? 'day' : 'days'}` : null));
@@ -139,9 +143,9 @@ const drawRhythm = region($('rhythm'), (days) => (days ? `${days} good ${days ==
 await watchState((state) => {
   const now = Date.now();
   const [session] = activeSessions(state, now).sort((a, b) => b.end - a.end);
-  drawSession({ session, finished: state.finished, readyAt: (session && state.endRequests[session.id]) ?? null });
-  // The minute makes the forest redraw as fireflies light up.
-  drawScene({ session, finished: state.finished, home: homeSoFar(state.focusSeconds), minute: Math.floor(now / 60_000) });
+  drawSession({ session, finished: state.finished, things: state.settings.things ?? [], readyAt: (session && state.endRequests[session.id]) ?? null });
+  // The minute makes the drawing follow the session.
+  drawScene({ session, finished: state.finished, light: lightOf(getDay(state.days, now)), minute: Math.floor(now / 60_000) });
   drawSite({ settings: state.settings, frozen: Boolean(freezingSession(state, now)) });
   drawRhythm(goodDays(state.days, now));
 });

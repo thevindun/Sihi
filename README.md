@@ -1,8 +1,10 @@
+<img src="store/tile-440x280.png" width="440" alt="Sihi: light coming back from behind an eclipse">
+
 # Sihi
 
 **Less feed, more focus.**
 
-A free Chrome extension for a less distracting web. Instead of a feed, you get one question: what did you come for? When it's time to work, start a session. Distracting sites are blocked, and every 5 minutes counts towards something you keep.
+A free Chrome extension for a less distracting web. Instead of a feed, you get one question: what did you come for? When it's time to work, start a session. Distracting sites are blocked, the light comes back as you go, and every minute is credited to something you said matters.
 
 Sihi is from *sihiya*, the Sinhala word for mindful attention. No account, no ads, no server. [Everything stays on your computer](PRIVACY.md).
 
@@ -20,6 +22,7 @@ Sihi is from *sihiya*, the Sinhala word for mindful attention. No account, no ad
 - **Sessions:** 5 to 240 minutes. Block a list, or allow only a list.
 - **Difficulty:** Easy ends any time, Steady takes a one minute wait, Locked can't be ended early.
 - **Daily limits, schedules and parked thoughts.**
+- **What matters:** name up to three things you want more time for. They're one click away whenever a feed is about to start, and you see how much time each one really got.
 - **Block a whole kind** of site in one click: social, video, games, news, sports or shopping.
 - **Good days:** 20 minutes of focus makes a good day, and two rest days in a row don't break the count. Nothing is ever taken away.
 - **Focus score:** the share of today's browsing that wasn't on a blocked site. Needs site timing, which is off until you agree.
@@ -42,7 +45,7 @@ There is no build step: `extension/` is what Chrome runs.
 | `extension/background.js` | Connects the rules to Chrome. The only code that writes storage. |
 | `extension/content/sites.js` | Every supported site: its feed pages, search and links. Add sites here, then run `npm run manifest`. |
 | `extension/content/feeds.js` | Covers a feed page with the question. |
-| `extension/lib/bond.js` | Good days and long-term progress. |
+| `extension/lib/bond.js` | Good days, daily light and milestones. |
 | `extension/ui/` | Welcome page, popup, question, dashboard, blocked page, and `art.js` for the drawings. |
 | `store/` | Store listing, images and the hand-check list. |
 
@@ -58,4 +61,4 @@ See [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [CHANGELOG]
 
 ## Licence
 
-[MIT](LICENSE). The Baloo 2 and Nunito fonts are under the SIL Open Font License; see `extension/fonts`. Sihi is not affiliated with any of the sites it works on.
+[MIT](LICENSE). The Geist font is under the [SIL Open Font License](extension/fonts/OFL.txt). Sihi is not affiliated with any of the sites it works on.

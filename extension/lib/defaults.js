@@ -17,8 +17,10 @@ export const PASSES_PER_DAY = 3;
 export const BROWSE_MINUTES = 5;
 export const BROWSES_PER_DAY = 5;
 export const HISTORY_DAYS = 90;
+export const MAX_THINGS = 3;
 
 export const DEFAULT_SETTINGS = {
+  things: [], // What the person wants more time for, in their words.
   tracking: false, // Off until the person says yes on the welcome page.
   feedModes: Object.fromEntries(SITES.map(({ id, included }) => [id, included ? 'ask' : 'off'])),
   askInSessions: true,
@@ -38,7 +40,8 @@ export const DEFAULT_STATE = {
   days: {}, // "YYYY-MM-DD" -> see emptyDay() in history.js.
   thoughts: [],
   browsing: {}, // site id -> when its five minutes of browsing run out.
-  focusSeconds: 0, // All the focus time there has ever been. Sihi's home grows with it.
+  focusSeconds: 0, // All the focus time there has ever been.
+  given: {}, // The same time, by what it was for.
   finished: null, // The last session that ran to its end, until the person has seen it.
   siteModes: {}, // What the content scripts apply right now. Worked out from everything above.
 };

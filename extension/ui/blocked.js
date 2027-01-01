@@ -1,10 +1,10 @@
 import { PASS_MINUTES, PASSES_PER_DAY } from '../lib/defaults.js';
-import { clockTime, decide } from '../lib/engine.js';
+import { decide } from '../lib/engine.js';
 import { getDay } from '../lib/history.js';
 import { hostOf } from '../lib/sites.js';
-import { attempt, countdown, h, region, sessionForest, thoughtForm, watchState } from './shared.js';
-import { homeSoFar } from '../lib/bond.js';
-import { forest } from './art.js';
+import { attempt, countdown, h, region, sessionEclipse, thoughtForm, watchState } from './shared.js';
+import { lightOf } from '../lib/bond.js';
+import { eclipse } from './art.js';
 
 const url = decodeURIComponent(location.hash.slice(1));
 // Checked because anyone can edit the address bar: only real web pages may be opened from here.
@@ -31,12 +31,12 @@ function message({ block, passesLeft }) {
 
 const sessionMessage = ({ session }) => [
   h('h1', {}, session.intention),
-  h('p', {}, `That's what we're here for. ${host} can wait until ${clockTime(session.end)}, `, countdown(session.end), ' from now.'),
+  h('p', {}, `This has your time for another `, countdown(session.end), `. ${host} can wait.`),
 ];
 
 const limitMessage = ({ domain, minutes }) => [
   h('h1', {}, `That's your ${minutes} minutes of ${domain}.`),
-  h('p', {}, 'You chose that number on a clear head, so I kept it. It opens again at midnight.'),
+  h('p', {}, 'You chose that number with a clear head. It opens again at midnight.'),
 ];
 
 async function leave() {
@@ -73,10 +73,9 @@ function passControls(left) {
 }
 
 const drawMessage = region(document.getElementById('message'), message);
-const drawScene = region(document.getElementById('scene'), ({ session, reason, home }) => {
-  const size = { width: 1400, height: 800, at: 0.74, size: 0.62, lightsFrom: 0.5, home };
-  if (session) return sessionForest(session, { ...size, mood: 'watching' });
-  return forest({ ...size, mood: reason === 'limit' ? 'sleepy' : 'curious' });
+const drawScene = region(document.getElementById('scene'), ({ session, light }) => {
+  const size = { width: 1400, height: 800, x: 0.76, y: 0.5, radius: 210 };
+  return session ? sessionEclipse(session, size) : eclipse({ ...size, light });
 });
 
 let state;
@@ -85,8 +84,8 @@ function draw() {
   const block = host ? decide(url, state, now) : null;
   const passesLeft = Math.max(0, PASSES_PER_DAY - getDay(state.days, now).passes.length);
   drawMessage({ block, passesLeft });
-  // The minute makes the forest redraw as fireflies light up.
-  drawScene({ session: block?.session, reason: block?.reason, home: homeSoFar(state.focusSeconds), minute: Math.floor(now / 60_000) });
+  // The minute makes the drawing follow the session.
+  drawScene({ session: block?.session, light: lightOf(getDay(state.days, now)), minute: Math.floor(now / 60_000) });
 }
 
 await watchState((next) => {

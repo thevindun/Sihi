@@ -1,10 +1,12 @@
 /** Sits in a frame over a site's feed page. The address says which site: question.html#youtube */
 import { BROWSE_MINUTES, BROWSES_PER_DAY } from '../lib/defaults.js';
 import { activeSessions, clockTime } from '../lib/engine.js';
-import { homeSoFar } from '../lib/bond.js';
+import { lightOf } from '../lib/bond.js';
 import { getDay } from '../lib/history.js';
-import { forest } from './art.js';
-import { attempt, h, region, sessionForest, watchState } from './shared.js';
+import { horizon } from './art.js';
+import { attempt, h, region, watchState } from './shared.js';
+
+const GIVE_MINUTES = 25;
 
 const { siteById, searchUrl } = globalThis.SihiSites;
 const $ = (id) => document.getElementById(id);
@@ -31,16 +33,23 @@ const drawLinks = region($('links'), ({ working, browsesLeft }) => [
     title: `${browsesLeft} left today`, onclick: () => attempt($('error'), 'browse', { site: site.id }),
   }, `Just browse for ${BROWSE_MINUTES} minutes`),
 ]);
-const drawStatus = region($('status'), (session) => session && `You're on "${session.intention}" until ${clockTime(session.end)}.`);
-const drawScene = region($('scene'), ({ session, home }) => {
-  const size = { width: 1400, height: 800, size: 0.5, home };
-  return session ? sessionForest(session, { ...size, mood: 'watching' }) : forest({ ...size, mood: 'curious' });
-});
+const drawStatus = region($('status'), (session) => session && `${session.intention} has your time until ${clockTime(session.end)}.`);
+
+/** The way out of a feed is rarely nothing. It's something you would rather do. */
+const drawGive = region($('give'), ({ things, working }) => !working && things.length > 0 && [
+  h('p', { class: 'soft' }, `Or give ${GIVE_MINUTES} minutes to`),
+  h('nav', { 'aria-label': `Give ${GIVE_MINUTES} minutes to` }, things.map((thing) => h('button', {
+    onclick: () => attempt($('error'), 'startSession', { intention: thing, minutes: GIVE_MINUTES, difficulty: 'easy', scope: 'block' }),
+  }, thing))),
+]);
+const drawScene = region($('scene'), (light) => horizon({ light }));
 
 await watchState((state) => {
   const now = Date.now();
   const [session] = activeSessions(state, now);
-  drawLinks({ working: Boolean(session), browsesLeft: BROWSES_PER_DAY - (getDay(state.days, now).browses ?? 0) });
+  const day = getDay(state.days, now);
+  drawLinks({ working: Boolean(session), browsesLeft: BROWSES_PER_DAY - (day.browses ?? 0) });
   drawStatus(session ?? null);
-  drawScene({ session, home: homeSoFar(state.focusSeconds), minute: Math.floor(now / 60_000) });
+  drawGive({ things: state.settings.things ?? [], working: Boolean(session) });
+  drawScene(lightOf(day));
 });

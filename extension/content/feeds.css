@@ -1,9 +1,9 @@
 /* On a feed page, the site steps aside for the question. */
-html[data-sihi-asking] { overflow: hidden !important; background: #0d3b34 !important; }
+html[data-sihi-asking] { overflow: hidden !important; background: #07080b !important; }
 html[data-sihi-asking] > body { display: none !important; }
 html > iframe.sihi-question {
   position: fixed !important; inset: 0 !important; z-index: 2147483647 !important;
-  width: 100vw !important; height: 100vh !important; border: 0 !important; background: #0d3b34 !important; color-scheme: normal;
+  width: 100vw !important; height: 100vh !important; border: 0 !important; background: #07080b !important; color-scheme: normal;
 }
 
 /* YouTube: Shorts and end-of-video suggestions */
