@@ -1,0 +1,22 @@
+{
+  "name": "breakwater",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension that quiets feeds and guards focus time.",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node tests/e2e/run.js",
+    "check": "npm run lint && npm test && npm run test:e2e",
+    "package": "sh scripts/package.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource-variable/overpass": "^6.0.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.6"
+  }
+}

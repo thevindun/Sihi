@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Breakwater: calm feeds and focus sessions",
+  "short_name": "Breakwater",
+  "version": "1.0.0",
+  "description": "Hides Shorts, Reels and endless feeds, and blocks distracting sites while you focus. Everything stays on your computer.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "alarms", "tabs", "idle", "notifications"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "ui/popup.html", "default_title": "Breakwater" },
+  "options_page": "ui/dashboard.html",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.instagram.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "https://www.facebook.com/*",
+        "https://www.reddit.com/*",
+        "https://old.reddit.com/*"
+      ],
+      "css": ["content/feeds.css"],
+      "js": ["content/rules.js", "content/feeds.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
