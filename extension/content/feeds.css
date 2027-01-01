@@ -1,0 +1,70 @@
+/*
+ * html[data-breakwater] is set in every mode except Off.
+ * html[data-breakwater-feed-hidden] is set when the current page is a feed to hide.
+ */
+
+/* YouTube: Shorts everywhere, end-of-video suggestions */
+html[data-breakwater] :is(
+  ytd-rich-shelf-renderer[is-shorts],
+  ytd-reel-shelf-renderer,
+  grid-shelf-view-model:has(a[href^="/shorts/"]),
+  ytd-video-renderer:has(a[href^="/shorts/"]),
+  ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+  ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+  ytd-guide-entry-renderer:has(a[title="Shorts"]),
+  ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+  yt-tab-shape[tab-title="Shorts"],
+  .ytp-ce-element,
+  .ytp-endscreen-content,
+  .ytp-fullscreen-grid,
+  .ytp-modern-videowall-still
+) { display: none !important; }
+
+html:is([data-breakwater="strict"], [data-breakwater="essentials"]) :is(
+  ytd-watch-next-secondary-results-renderer
+) { display: none !important; }
+
+html[data-breakwater="essentials"] ytd-comments { display: none !important; }
+
+html[data-breakwater-feed-hidden] ytd-browse:is(
+  [page-subtype="home"],
+  [page-subtype="subscriptions"]
+) { display: none !important; }
+
+/* Instagram: Reels and Explore links; posts on the home page (stories stay) */
+html[data-breakwater] :is(
+  a[href="/reels/"],
+  a[href="/explore/"]
+) { display: none !important; }
+
+html[data-breakwater-feed-hidden] main div:has(> article) { display: none !important; }
+
+/* X: trends and suggested accounts (feeds.js switches "For you" to "Following") */
+html[data-breakwater] [data-testid="sidebarColumn"] :is(
+  section:has([data-testid="trend"]),
+  aside:has([data-testid="UserCell"])
+) { display: none !important; }
+
+html[data-breakwater-feed-hidden] [data-testid="primaryColumn"] section[role="region"] { display: none !important; }
+
+/* Facebook: Reels and Watch links; the home page */
+html[data-breakwater] :is(
+  a[href="/reel/"],
+  a[href^="/reel/?"],
+  a[href="/watch/"],
+  a[href^="/watch/?ref"],
+  a[href^="https://www.facebook.com/reel/?"],
+  a[href^="https://www.facebook.com/watch/?ref"],
+  [aria-label="Reels"][role="region"]
+) { display: none !important; }
+
+html[data-breakwater-feed-hidden][data-breakwater-site="facebook"] [role="main"] { display: none !important; }
+
+/* Reddit: Popular, All and Explore links; listing pages, new and old design */
+html[data-breakwater] :is(
+  a[href^="/r/popular"],
+  a[href^="/r/all"],
+  a[href^="/explore"]
+) { display: none !important; }
+
+html[data-breakwater-feed-hidden] :is(shreddit-feed, #siteTable) { display: none !important; }
