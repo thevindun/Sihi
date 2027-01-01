@@ -1,6 +1,6 @@
 # Contributing
 
-The most useful help is a [broken feed report](https://github.com/thevindun/breakwater/issues/new?template=broken-feed.yml). Sites change often.
+The most useful help is a [broken feed report](https://github.com/thevindun/sihi/issues/new?template=broken-feed.yml). Sites change often.
 
 To change the code:
 

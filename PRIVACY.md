@@ -37,4 +37,4 @@ Only to show you your day, your focus score and your limits. It is never sold, s
 ## Changes and questions
 
 Changes appear here, with their history on GitHub. If Sihi ever needs to keep anything new, it will ask you first.
-Questions: [open an issue](https://github.com/thevindun/breakwater/issues).
+Questions: [open an issue](https://github.com/thevindun/sihi/issues).

@@ -32,7 +32,7 @@ Sihi is from sihiya, the Sinhala word for mindful attention.
 
 Good to know: Sihi works in Chrome on a computer. Like any extension, it can be turned off in Chrome's settings, even during a locked session.
 
-Free and open source: https://github.com/thevindun/breakwater
+Free and open source: https://github.com/thevindun/sihi
 
 Sihi is an independent project and is not affiliated with any of the sites it works on.
 
@@ -53,4 +53,4 @@ Sihi is an independent project and is not affiliated with any of the sites it wo
 
 **Remote code:** No.
 
-**Privacy policy:** https://github.com/thevindun/breakwater/blob/main/PRIVACY.md
+**Privacy policy:** https://github.com/thevindun/sihi/blob/main/PRIVACY.md
