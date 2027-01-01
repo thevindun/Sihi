@@ -31,3 +31,9 @@ await render(large, 48).png().toFile(`${folder}48.png`);
 await render(large, 96)
   .extend({ top: STORE_PADDING, bottom: STORE_PADDING, left: STORE_PADDING, right: STORE_PADDING, background: '#0000' })
   .png().toFile(`${folder}128.png`);
+
+// The phone app. Phones cut their own corners, so these have none.
+const phone = new URL('../mobile/assets/', import.meta.url).pathname;
+const square = large.replace(/rx="\d+"/g, 'rx="0"').replace('stroke-opacity="0.14"', 'stroke-opacity="0"');
+await render(square, 1024).flatten({ background: '#07080b' }).png().toFile(`${phone}icon.png`);
+await render(square, 720).extend({ top: 152, bottom: 152, left: 152, right: 152, background: '#07080b' }).png().toFile(`${phone}icon-foreground.png`);

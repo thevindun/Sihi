@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sihi: less feed, more focus",
   "short_name": "Sihi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Asks what you came for instead of showing you a feed, and keeps you company while you focus. Your data stays with you.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -33,9 +33,7 @@
     "https://x.com/*",
     "https://twitter.com/*",
     "https://www.reddit.com/*",
-    "https://old.reddit.com/*"
-  ],
-  "optional_host_permissions": [
+    "https://old.reddit.com/*",
     "https://www.instagram.com/*",
     "https://www.facebook.com/*",
     "https://www.tiktok.com/*",

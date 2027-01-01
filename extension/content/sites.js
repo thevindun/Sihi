@@ -1,8 +1,9 @@
 /**
- * Every site whose feed Sihi can replace. To add one, add an entry here and its address in the manifest.
+ * Every site whose feed Sihi can cover, in the extension and in the phone app.
+ * To add one, add an entry here and run `npm run manifest`.
  *
- * `feeds` are the pages that exist to keep you scrolling. Sihi covers the whole page there, so nothing
- * depends on a site's ever-changing markup. Everything else on the site is left alone.
+ * `feeds` are the pages that exist to keep you scrolling. Sihi covers the main part of the page there and
+ * leaves the site's own menu and header alone. Pages where you sign in don't belong in `feeds`.
  *
  * A classic script, because content scripts can't be modules. Modules import it for its side effect.
  */
@@ -11,18 +12,18 @@
 
   const SITES = [
     {
-      id: 'youtube', name: 'YouTube', origin: 'https://www.youtube.com', included: true, calm: 'No Shorts, autoplay or end cards',
+      id: 'youtube', name: 'YouTube', origin: 'https://www.youtube.com', calm: 'No Shorts, autoplay or end cards',
       feeds: [HOME, /^\/(feed\/(explore|trending)|shorts)\/?$/], search: '/results?search_query={q}',
       links: [['Subscriptions', '/feed/subscriptions'], ['Playlists', '/feed/playlists']],
       redirect: (path) => path.replace(/^\/shorts\/([\w-]{5,20}).*$/, '/watch?v=$1'),
     },
     {
-      id: 'x', name: 'X', origin: 'https://x.com', included: true, calm: 'Opens on Following, no trends',
-      also: ['https://twitter.com'], feeds: [/^\/(home|explore(\/.*)?)?$/], search: '/search?q={q}',
+      id: 'x', name: 'X', origin: 'https://x.com', calm: 'Opens on Following, no trends',
+      also: ['https://twitter.com'], feeds: [/^\/(home|explore(\/.*)?)$/], search: '/search?q={q}',
       links: [['Messages', '/messages'], ['Notifications', '/notifications']],
     },
     {
-      id: 'reddit', name: 'Reddit', origin: 'https://www.reddit.com', included: true,
+      id: 'reddit', name: 'Reddit', origin: 'https://www.reddit.com',
       also: ['https://old.reddit.com'], feeds: [/^\/((best|hot|new|top|rising)\/?)?$/, /^\/(r\/(popular|all)|explore)(\/|$)/],
       search: '/search/?q={q}', links: [['Notifications', '/notifications']],
     },
@@ -47,7 +48,7 @@
     },
     {
       id: 'linkedin', name: 'LinkedIn', origin: 'https://www.linkedin.com',
-      feeds: [HOME, /^\/feed\/?$/], search: '/search/results/all/?keywords={q}',
+      feeds: [/^\/feed\/?$/], search: '/search/results/all/?keywords={q}',
       links: [['Messages', '/messaging/'], ['Jobs', '/jobs/']],
     },
     {

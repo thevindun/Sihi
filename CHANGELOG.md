@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (January 1, 2027)
+
+- The question covers only the feed. The site's own menu, search and messages stay in reach.
+- All 14 sites ask from the start, Instagram and Facebook included.
+- Also hidden: suggested videos beside a YouTube video, the Reels and Explore buttons on Instagram, LinkedIn news and Twitch's list of live channels.
+- Signing in is never covered.
+- A phone app, in `mobile/`.
+
 ## 1.0.0 (January 1, 2027)
 
 - A question in place of the feed on 14 sites, three on from the start and the rest by choice.

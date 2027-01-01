@@ -12,7 +12,7 @@ import {
 import { dayDisc, eclipse } from './art.js';
 import { hourChart } from './chart.js';
 
-const { SITES, matchesOf } = globalThis.SihiSites;
+const { SITES } = globalThis.SihiSites;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TOP_SITES = 8;
 const CALENDAR_DAYS = 28;
@@ -122,31 +122,17 @@ function feeds({ settings, frozen }) {
   const output = alertLine();
   const save = (patch) => attempt(output, 'updateSettings', patch);
 
-  /** Chrome asks the person before Sihi may run on a new site, and only a click may open that prompt. */
-  async function setMode(site, mode) {
-    const origins = matchesOf(site);
-    if (mode !== 'off' && !site.included && !await chrome.permissions.request({ origins })) {
-      drawFeeds.reset();
-      return;
-    }
-    const saved = await save({ feedModes: { ...settings.feedModes, [site.id]: mode } });
-    if (saved && mode === 'off' && !site.included) {
-      // Nothing breaks if Chrome keeps the permission; Sihi no longer runs there either way.
-      await chrome.permissions.remove({ origins }).catch(() => {});
-    }
-  }
-
   return [
     h('h2', {}, 'Feeds'),
-    h('p', { class: 'soft' }, 'Choose where you\'re asked "What did you come for?" before the feed. Chrome will check with you the first time you add a site.'),
+    h('p', { class: 'soft' }, 'Ask me covers the feed and leaves the site\'s own menu, search and messages in reach.'),
     h('div', {}, SITES.map((site) => h('div', { class: 'feed' },
       h('h3', {}, site.name),
       choices({
         name: `mode-${site.id}`, label: `${site.name} feed`, value: settings.feedModes[site.id], disabled: frozen,
-        options: modeOptions(site), onchange: (mode) => setMode(site, mode),
+        options: modeOptions(site), onchange: (mode) => save({ feedModes: { ...settings.feedModes, [site.id]: mode } }),
       })))),
-    h('p', { class: 'soft' }, 'Calm keeps the feed and removes the extras: Shorts and autoplay on YouTube, trends on X. '
-      + 'Instagram and Facebook have banned people for using tools that change their feeds, so Sihi leaves them off until you decide.'),
+    h('p', { class: 'soft' }, 'Calm keeps the feed and removes the extras, such as Shorts, suggested videos, the Reels button and trends. '
+      + 'Instagram and Facebook have banned people over tools that change their feeds. Switch them off here for an account you can\'t risk.'),
     h('label', { class: 'check' },
       h('input', {
         type: 'checkbox', checked: settings.askInSessions, disabled: frozen,

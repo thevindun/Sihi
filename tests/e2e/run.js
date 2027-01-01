@@ -3,27 +3,24 @@
  * The social sites are small stand-ins, so this checks our behaviour, not their current markup.
  */
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 
-const source = new URL('../../extension', import.meta.url).pathname;
+const extension = new URL('../../extension', import.meta.url).pathname;
 const shots = new URL('../../test-output/', import.meta.url).pathname;
 mkdirSync(shots, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), 'sihi-'));
 
-// Chrome's own permission prompt can't be clicked by a test, so this copy has every site granted up front.
-const extension = join(profile, 'extension');
-cpSync(source, extension, { recursive: true });
-const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
-manifest.host_permissions.push(...manifest.optional_host_permissions.splice(0));
-writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
 
+const HEADER = '<header style="height:56px;background:#eee"><a id="menu" href="#menu">Menu</a></header>';
 const PAGES = {
-  'www.youtube.com': `<ytd-browse page-subtype="home"><p id="feed">Home feed</p>
+  'www.youtube.com': `${HEADER}<ytd-browse role="main" page-subtype="home" style="display:block;margin-left:72px;height:3000px"><p id="feed">Home feed</p>
     <ytd-rich-shelf-renderer is-shorts><p id="shorts">Shorts</p></ytd-rich-shelf-renderer></ytd-browse>
     <script>addEventListener('keydown', () => { document.title = 'shortcut fired'; });</script>`,
+  'www.twitch.tv': `${HEADER}<main><p id="feed">Live now</p></main>`,
+  'www.threads.com': '<nav style="position:fixed;left:0;top:0;width:76px;height:100vh"><a id="menu" href="#menu">Menu</a></nav><p id="feed" style="margin-left:100px">Posts</p>',
 };
 
 const context = await chromium.launchPersistentContext(join(profile, 'chrome'), {
@@ -138,20 +135,42 @@ try {
     assert.ok(await site.locator('#shorts').isHidden());
   });
 
-  await step('every other site stays untouched until it is switched on, then asks', async () => {
-    const others = await dashboard.evaluate(() => globalThis.SihiSites.SITES.filter(({ included }) => !included).map(({ id, name, origin }) => ({ id, name, origin })));
-    assert.equal(others.length, 11);
+  await step('every other site asks too, and Off leaves it alone', async () => {
+    const others = await dashboard.evaluate(() => globalThis.SihiSites.SITES.filter(({ id }) => id !== 'youtube').map(({ id, name, origin }) => ({ id, name, origin })));
+    assert.equal(others.length, 13);
+    const start = { x: '/home', linkedin: '/feed/', netflix: '/browse' };
     for (const { id, name, origin } of others) {
-      const url = id === 'netflix' ? `${origin}/browse` : `${origin}/`;
-      await site.goto(url);
-      await site.waitForTimeout(150);
-      assert.equal(await site.locator('iframe.sihi-question').count(), 0, `${name} before`);
-      await dashboard.getByRole('group', { name: `${name} feed` }).getByLabel('Ask me').check();
-      // No reload: Sihi adds itself to the tab that is already open.
+      await site.goto(origin + (start[id] ?? '/'));
       await question.getByPlaceholder(`Search ${name}`).waitFor();
-      await dashboard.getByRole('group', { name: `${name} feed` }).getByLabel('Off').check();
+      const mode = dashboard.getByRole('group', { name: `${name} feed`, exact: true });
+      await mode.getByLabel('Off').check();
       await site.locator('iframe.sihi-question').waitFor({ state: 'detached' });
+      await mode.getByLabel('Ask me').check();
+      await question.getByPlaceholder(`Search ${name}`).waitFor(); // No reload needed.
     }
+  });
+
+  await step('only the feed is covered, and the site\'s own menu still works', async () => {
+    for (const origin of ['https://www.twitch.tv/', 'https://www.threads.com/']) {
+      await site.goto(origin);
+      await bringForward(site);
+      await site.locator('html[data-sihi-asking="feed"]').waitFor();
+      assert.ok(await site.locator('#menu').isVisible());
+      await site.locator('#menu').click();
+      await site.waitForURL(`${origin}#menu`);
+      const box = await site.locator('iframe.sihi-question').boundingBox();
+      const feed = await site.locator('#feed').boundingBox();
+      assert.ok(box.x <= feed.x && box.y <= feed.y && box.x + box.width === 1200 && box.y + box.height === 860, JSON.stringify({ box, feed }));
+    }
+  });
+
+  await step('a sign-in form on the feed address is never covered', async () => {
+    await context.route('https://www.instagram.com/', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main><input type="password" aria-label="Password"></main>' }));
+    await site.goto('https://www.instagram.com/');
+    await site.waitForTimeout(800);
+    await site.getByLabel('Password').fill('x');
+    assert.equal(await site.locator('iframe.sihi-question').count(), 0);
+    await context.unroute('https://www.instagram.com/');
   });
 
   await step('a Short opens in the normal player', async () => {

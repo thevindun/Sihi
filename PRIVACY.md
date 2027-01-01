@@ -32,9 +32,13 @@ Only to show you your day, your focus score and your limits. It is never sold, s
 | `notifications` | To tell you when a session finishes |
 | `scripting` | To run Sihi only on the sites you switch on |
 | YouTube, X and Reddit | To ask its question in place of the feed |
-| Other sites | Optional. Chrome asks you before Sihi may run on each one, and switching a site off gives the permission back |
+| The 14 sites with feeds | To cover the feed. Switch any of them off under Feeds, and Sihi stops running there |
 
 ## Changes and questions
 
 Changes appear here, with their history on GitHub. If Sihi ever needs to keep anything new, it will ask you first.
 Questions: [open an issue](https://github.com/thevindun/sihi/issues).
+
+## The phone app
+
+The phone app keeps your three things, your focus time, your browses and any running session on the phone. It has no account, server or analytics. When you open a site in it, you visit that site as in any browser: the site sees you and keeps its own cookies, and your password goes only to the site. Sihi doesn't read your messages or posts.

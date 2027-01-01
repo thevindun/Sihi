@@ -6,7 +6,7 @@ const { SITES, matchesOf } = globalThis.SihiSites;
 const file = new URL('../extension/manifest.json', import.meta.url);
 const manifest = JSON.parse(readFileSync(file, 'utf8'));
 
-manifest.host_permissions = SITES.filter(({ included }) => included).flatMap(matchesOf);
-manifest.optional_host_permissions = SITES.filter(({ included }) => !included).flatMap(matchesOf);
+manifest.host_permissions = SITES.flatMap(matchesOf);
+delete manifest.optional_host_permissions;
 manifest.web_accessible_resources = [{ resources: ['ui/question.html'], matches: SITES.flatMap(matchesOf) }];
 writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
