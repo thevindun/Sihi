@@ -1,0 +1,19 @@
+name: Broken feed
+description: A feed is showing, or something useful has disappeared
+title: "Broken feed: "
+labels: [feed]
+body:
+  - type: dropdown
+    id: site
+    attributes: { label: Site, options: [YouTube, X, Reddit] }
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes: { label: Mode, options: [Calm, Strict, Essentials] }
+    validations: { required: true }
+  - type: textarea
+    id: seen
+    attributes:
+      label: What did you see?
+      description: This is public. Crop names, messages and photos out of any screenshot.
+    validations: { required: true }

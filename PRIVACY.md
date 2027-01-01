@@ -1,23 +1,38 @@
-# Privacy
+# Drystone privacy policy
 
-Breakwater has no server, account, analytics or ads. It makes no network requests.
+Last updated January 1, 2027.
 
-It keeps these on your computer, in Chrome's extension storage:
+Drystone has no server, accounts, analytics or ads. It makes no network requests. Nobody, including the developer, can see what you do with it.
 
-- your settings and parked thoughts
-- for the last 90 days: seconds per site (the domain only, such as `reddit.com`, never the page),
-  your sessions, and the reasons you wrote for visiting blocked sites
+## What it keeps on your computer
 
-Nothing is recorded in incognito windows. Delete it all with **Delete history** on the dashboard
-(settings and thoughts stay), or by removing the extension.
+- **Always:** your settings, site lists and schedules; your sessions and what you called them; thoughts you park; how many times a site was blocked; and the site and reason each time you ask to visit a blocked site.
+- **Only if you say yes:** the names of the sites you visit and the seconds you spend on them, such as "reddit.com, 240". Never the page, its address or its contents. This is off until you turn it on.
 
-## Why each permission is needed
+Nothing is recorded in incognito windows. Only the last 90 days that have any history are kept.
 
-| Permission | Reason |
+## How it is used
+
+Only to show you your day, your focus score and your limits. It is never sold, shared or sent anywhere. Drystone's use of information received from Chrome follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+
+## Your choices
+
+- Turn site timing on or off under **Your data** in the dashboard.
+- **Delete everything** on the same page clears it all. It is unavailable during a Steady or Locked session, or after you reach a limit that day, because it would undo them.
+- Removing Drystone from Chrome always deletes everything.
+
+## Permissions
+
+| Permission | Why it is needed |
 | --- | --- |
-| `tabs` | See which site is open, to block it or count its time |
-| `storage` | Keep your settings and history on this computer |
-| `alarms` | End sessions on time |
-| `idle` | Stop counting when you step away |
-| `notifications` | Tell you when a session finishes |
-| YouTube, Instagram, X, Facebook, Reddit | Hide feeds on those sites |
+| `tabs` | To see which site is open, so it can be blocked during a session, and timed if you agree |
+| `storage` | To keep the above on your computer |
+| `alarms` | To end sessions on time |
+| `idle` | To stop timing when you step away |
+| `notifications` | To tell you when a session finishes |
+| YouTube, X and Reddit | To hide feeds and show the question in their place |
+
+## Changes and questions
+
+Changes appear here, with their history on GitHub. If Drystone ever needs to keep anything new, it will ask you first.
+Questions: [open an issue](https://github.com/thevindun/breakwater/issues).
