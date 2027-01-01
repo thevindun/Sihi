@@ -11,11 +11,12 @@ import { chromium } from 'playwright';
 const extension = new URL('../../extension', import.meta.url).pathname;
 const shots = new URL('../../test-output/', import.meta.url).pathname;
 mkdirSync(shots, { recursive: true });
-const profile = mkdtempSync(join(tmpdir(), 'breakwater-'));
+const profile = mkdtempSync(join(tmpdir(), 'drystone-'));
 
 const PAGES = {
-  'www.youtube.com': `<ytd-browse page-subtype="home"><p id="feed">Home feed</p>
-    <ytd-rich-shelf-renderer is-shorts><p id="shorts">Shorts</p></ytd-rich-shelf-renderer></ytd-browse>`,
+  'www.youtube.com': `<ytd-browse page-subtype="home"><input id="sitesearch"><p id="feed">Home feed</p>
+    <ytd-rich-shelf-renderer is-shorts><p id="shorts">Shorts</p></ytd-rich-shelf-renderer></ytd-browse>
+    <script>addEventListener('keydown', () => { document.title = 'shortcut fired'; });</script>`,
 };
 
 const context = await chromium.launchPersistentContext(profile, {
@@ -51,14 +52,47 @@ async function openPopup() {
 }
 
 try {
-  const dashboard = await context.newPage();
-  await dashboard.goto(ui('dashboard.html'));
   const site = await context.newPage();
+  const dashboard = context.pages().find((page) => page.url() === ui('welcome.html'))
+    ?? await context.waitForEvent('page', (page) => page.url() === ui('welcome.html'));
+  const setMode = (mode) => dashboard.getByRole('group', { name: 'YouTube feeds' }).getByLabel(mode).check();
 
-  await step('Calm hides Shorts and keeps the home feed', async () => {
+  await step('nothing is timed before the person agrees', async () => {
+    await site.goto('https://example.com/');
+    await site.bringToFront();
+    await site.waitForTimeout(1500);
+    await dashboard.bringToFront();
+    await dashboard.waitForTimeout(300);
+    const days = Object.values(await getStorage('days') ?? {});
+    assert.ok(days.every((day) => Object.keys(day.sites).length === 0), JSON.stringify(days));
+    await dashboard.screenshot({ path: `${shots}welcome.png` });
+    await dashboard.getByRole('button', { name: 'Yes, time my sites' }).click();
+    await dashboard.waitForURL(ui('dashboard.html'));
+    assert.equal((await getStorage('settings')).tracking, true);
+  });
+
+  await step('the home feed is replaced by a question that searches the site', async () => {
     await site.goto('https://www.youtube.com/');
-    await site.locator('#shorts').waitFor({ state: 'hidden' });
-    assert.ok(await site.locator('#feed').isVisible());
+    await site.locator('drystone-question').waitFor({ state: 'attached' });
+    assert.ok(await site.locator('#feed').isHidden());
+    await site.bringToFront();
+    await site.waitForTimeout(300);
+    await site.screenshot({ path: `${shots}question.png` });
+    await site.mouse.click(560, 322); // The box sits in a closed shadow root, so aim at it like a person would.
+    await site.keyboard.type('b-trees & joins');
+    assert.equal(await site.title(), 'stand-in', 'typing must not set off the site\'s shortcuts');
+    await site.keyboard.press('Enter');
+    await site.waitForURL('**/results?search_query=b-trees%20%26%20joins');
+  });
+
+  await step('Calm keeps the home feed but hides Shorts, on a page already open', async () => {
+    await site.goto('https://www.youtube.com/');
+    await dashboard.goto(ui('dashboard.html#feeds'));
+    await dashboard.screenshot({ path: `${shots}feeds.png` });
+    await setMode('Calm');
+    await site.locator('#feed').waitFor({ state: 'visible' });
+    assert.ok(await site.locator('#shorts').isHidden());
+    assert.equal(await site.locator('drystone-question').count(), 0);
   });
 
   await step('a Short opens in the normal player', async () => {
@@ -68,20 +102,9 @@ try {
 
   await step('moving to a Short without a page load is caught too', async () => {
     await site.goto('https://www.youtube.com/');
-    await site.waitForFunction(() => document.documentElement.dataset.breakwater === 'calm');
+    await site.waitForFunction(() => document.documentElement.dataset.drystone === 'calm');
     await site.evaluate(() => { history.pushState({}, '', '/shorts/zyxwvutsrqp'); }).catch(() => {});
     await site.waitForURL('**/watch?v=zyxwvutsrqp');
-  });
-
-  await step('choosing Strict updates an open page and shows the notice', async () => {
-    await site.goto('https://www.youtube.com/');
-    await dashboard.goto(ui('dashboard.html#feeds'));
-    await dashboard.getByRole('group', { name: 'YouTube feeds' }).getByLabel('Strict').check();
-    await site.locator('#feed').waitFor({ state: 'hidden' });
-    assert.equal(await site.locator('breakwater-notice').count(), 1);
-    await dashboard.screenshot({ path: `${shots}feeds.png` });
-    await dashboard.getByRole('group', { name: 'YouTube feeds' }).getByLabel('Calm').check();
-    await site.locator('#feed').waitFor({ state: 'visible' });
   });
 
   await step('a bad site address is refused with a clear message', async () => {
@@ -207,6 +230,18 @@ try {
     await dashboard.waitForTimeout(500);
     const [day] = Object.values(await getStorage('days'));
     assert.ok(day.sites['example.com'] >= 2.9, JSON.stringify(day.sites));
+  });
+
+  await step('deleting everything clears history, lists and consent', async () => {
+    const before = await worker.evaluate(() => chrome.storage.local.get());
+    await dashboard.goto(ui('dashboard.html#data'));
+    await dashboard.screenshot({ path: `${shots}data.png` });
+    await dashboard.getByRole('button', { name: 'Delete everything' }).click();
+    await dashboard.getByRole('button', { name: 'Delete it all?' }).click();
+    await dashboard.getByLabel('Time the sites I visit').and(dashboard.locator(':not(:checked)')).waitFor();
+    assert.deepEqual(await getStorage('thoughts'), []);
+    assert.equal((await getStorage('settings')).tracking, false);
+    await setStorage(before);
   });
 
   await step('a finished session is logged, and a reached limit closes the site', async () => {
