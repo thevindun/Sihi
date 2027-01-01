@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (not released yet)
+## 1.0.0 (January 1, 2027)
 
 - A question in place of the feed on 14 sites, three on from the start and the rest by choice.
 - Name what you want more time for, and see how much each thing really gets.

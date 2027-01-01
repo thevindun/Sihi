@@ -8,6 +8,10 @@ A free Chrome extension for a less distracting web. Instead of a feed, you get o
 
 Sihi is from *sihiya*, the Sinhala word for mindful attention. No account, no ads, no server. [Everything stays on your computer](PRIVACY.md).
 
+## Status
+
+Finished, January 2027. Built as a personal tool and not in active development. There are no plans for the Chrome Web Store: free tools such as Intention and StillTabs already serve most people well. You're welcome to use it, learn from it or fork it.
+
 ## Try it
 
 1. Download this repository and unzip it.
