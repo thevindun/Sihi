@@ -1,0 +1,16 @@
+body { width: 360px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
+h1 { font-size: 19px; }
+section { padding: 14px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+section:empty { display: none; }
+section, form { display: grid; gap: 12px; }
+input:not([type="radio"]) { width: 100%; }
+footer { padding: 12px 16px; }
+
+.minutes { display: flex; gap: 4px; align-items: center; }
+.minutes input[type="number"] { width: 76px; }
+.timer { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+.intention { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.thought { grid-template-columns: 1fr auto; gap: 8px; }
+.thought .error { grid-column: 1 / -1; }
+.stack { display: grid; gap: 6px; }

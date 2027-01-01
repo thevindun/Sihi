@@ -1,0 +1,15 @@
+body { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; background: var(--panel); }
+main, #sea { padding-inline: max(24px, 50vw - 340px); }
+main { display: grid; align-content: end; justify-items: start; gap: 18px; padding-block: 48px 36px; }
+h1 { font-size: clamp(34px, 6vw, 60px); font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+main p { font-size: 18px; max-width: 56ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+form.pass { display: grid; gap: 10px; width: min(100%, 460px); }
+
+#sea { min-height: 32vh; background: var(--water); }
+#stones { margin-top: -14px; }
+#stones .stone { height: 28px; max-width: 150px; flex-basis: 44px; }
+#stones .stone:not(.laid) { background: var(--panel); }
+#park { padding-block: 32px; }
+.thought { display: grid; grid-template-columns: minmax(0, 360px) auto; justify-content: start; gap: 8px; }
+.thought .error { grid-column: 1 / -1; }
