@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Sihi",
+    "slug": "sihi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#07080B",
+    "userInterfaceStyle": "dark",
+    "ios": { "bundleIdentifier": "app.velarox.sihi" },
+    "android": {
+      "package": "app.velarox.sihi",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon-foreground.png", "backgroundColor": "#07080B" }
+    }
+  }
+}

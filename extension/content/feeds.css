@@ -1,12 +1,17 @@
-/* On a feed page, the site steps aside for the question. */
-html[data-sihi-asking] { overflow: hidden !important; background: #07080b !important; }
-html[data-sihi-asking] > body { display: none !important; }
+/* On a feed page the feed steps aside for the question. The site's menu and header stay. */
+html[data-sihi-asking] { overflow: hidden !important; }
+html[data-sihi-asking="page"] > body,
+html[data-sihi-asking="page"] > body *,
+html[data-sihi-asking="feed"] :is(main, [role="main"]):not([role="dialog"] *),
+html[data-sihi-asking="feed"] :is(main, [role="main"]):not([role="dialog"] *) * { visibility: hidden !important; }
 html > iframe.sihi-question {
-  position: fixed !important; inset: 0 !important; z-index: 2147483647 !important;
-  width: 100vw !important; height: 100vh !important; border: 0 !important; background: #07080b !important; color-scheme: normal;
+  position: fixed !important; top: var(--top) !important; left: var(--left) !important; z-index: 5 !important;
+  width: calc(100vw - var(--left)) !important; height: calc(100vh - var(--top)) !important;
+  border: 0 !important; background: #07080b !important; color-scheme: normal;
 }
+html[data-sihi-asking="page"] > iframe.sihi-question { z-index: 2147483647 !important; }
 
-/* YouTube: Shorts and end-of-video suggestions */
+/* YouTube: Shorts, and suggestions beside and after a video */
 html[data-sihi] :is(
   ytd-rich-shelf-renderer[is-shorts],
   ytd-reel-shelf-renderer,
@@ -17,14 +22,24 @@ html[data-sihi] :is(
   ytd-guide-entry-renderer:has(a[title="Shorts"]),
   ytd-mini-guide-entry-renderer[aria-label="Shorts"],
   yt-tab-shape[tab-title="Shorts"],
+  ytd-watch-flexy #related,
   .ytp-ce-element,
   .ytp-endscreen-content,
   .ytp-fullscreen-grid,
   .ytp-modern-videowall-still
 ) { display: none !important; }
 
-/* X: trends and suggested accounts */
+/* X: trends, suggested accounts and the Explore button */
 html[data-sihi] [data-testid="sidebarColumn"] :is(
   section:has([data-testid="trend"]),
   aside:has([data-testid="UserCell"])
 ) { display: none !important; }
+html[data-sihi="x"] nav a[href="/explore"] { display: none !important; }
+
+/* Instagram and Facebook: the ways into Reels and Explore */
+html[data-sihi="instagram"] :is(a[href="/reels/"], a[href="/explore/"]),
+html[data-sihi="facebook"] [role="navigation"] :is(a[href*="/reel/"], a[href*="/watch/"]) { display: none !important; }
+
+/* LinkedIn: news. Twitch: live channels down the side */
+html[data-sihi="linkedin"] aside[aria-label*="News"],
+html[data-sihi="twitch"] nav[aria-label="Left Navigation"] { display: none !important; }

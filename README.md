@@ -4,7 +4,7 @@
 
 **Less feed, more focus.**
 
-A free Chrome extension for a less distracting web. Instead of a feed, you get one question: what did you come for? When it's time to work, start a session. Distracting sites are blocked, the light comes back as you go, and every minute is credited to something you said matters.
+A free Chrome extension and phone app for a less distracting web. Instead of a feed, you get one question: what did you come for? When it's time to work, start a session. Distracting sites are blocked, the light comes back as you go, and every minute is credited to something you said matters.
 
 Sihi is from *sihiya*, the Sinhala word for mindful attention. No account, no ads, no server. [Everything stays on your computer](PRIVACY.md).
 
@@ -21,7 +21,7 @@ Finished, January 2027. Built as a personal tool and not in active development. 
 
 ## What it does
 
-- **Feeds:** asks first on YouTube, X and Reddit, and on 11 more sites you can switch on. Search, messages and links still work.
+- **Feeds:** asks first on 14 sites, from YouTube and Instagram to LinkedIn. Only the feed is covered, so the site's own menu, search and messages still work.
 - **Five minutes of browsing** when you want it, up to 5 times a day.
 - **Sessions:** 5 to 240 minutes. Block a list, or allow only a list.
 - **Difficulty:** Easy ends any time, Steady takes a one minute wait, Locked can't be ended early.
@@ -30,6 +30,14 @@ Finished, January 2027. Built as a personal tool and not in active development. 
 - **Block a whole kind** of site in one click: social, video, games, news, sports or shopping.
 - **Good days:** 20 minutes of focus makes a good day, and two rest days in a row don't break the count. Nothing is ever taken away.
 - **Focus score:** the share of today's browsing that wasn't on a blocked site. Needs site timing, which is off until you agree.
+
+## On your phone
+
+See [mobile/README.md](mobile/README.md). It opens 13 of the same sites without their feeds.
+
+## Instagram and Facebook
+
+Their owner, Meta, has banned people over tools that change its feeds. Sihi only changes what you see and never touches your account, but the risk isn't zero. Switch them off under Feeds for any account you can't afford to lose.
 
 ## Develop
 
@@ -51,6 +59,7 @@ There is no build step: `extension/` is what Chrome runs.
 | `extension/content/feeds.js` | Covers a feed page with the question. |
 | `extension/lib/bond.js` | Good days, daily light and milestones. |
 | `extension/ui/` | Welcome page, popup, question, dashboard, blocked page, and `art.js` for the drawings. |
+| `mobile/` | The phone app, built with Expo. Its rules are in `src/rules.js`. |
 | `store/` | Store listing, images and the hand-check list. |
 
 See [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [CHANGELOG](CHANGELOG.md).
@@ -60,7 +69,7 @@ See [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [CHANGELOG]
 - The browser tests use stand-in pages. Check the real sites by hand with [this list](store/try-it.md) after each change.
 - A site can run up to 30 seconds past its daily limit.
 - Anyone can turn an extension off in `chrome://extensions`, so even Locked is a strong nudge, not a wall.
-- It covers Chrome on a computer: not your phone, other browsers or other apps.
+- The extension covers Chrome on a computer, not other browsers or other apps.
 - Incognito needs "Allow in Incognito". Blocked pages turn blank there, and nothing is recorded.
 
 ## Licence

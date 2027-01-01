@@ -22,7 +22,7 @@ export const MAX_THINGS = 3;
 export const DEFAULT_SETTINGS = {
   things: [], // What the person wants more time for, in their words.
   tracking: false, // Off until the person says yes on the welcome page.
-  feedModes: Object.fromEntries(SITES.map(({ id, included }) => [id, included ? 'ask' : 'off'])),
+  feedModes: Object.fromEntries(SITES.map(({ id }) => [id, 'ask'])),
   askInSessions: true,
   blockList: GROUPS[0].domains,
   allowList: [],

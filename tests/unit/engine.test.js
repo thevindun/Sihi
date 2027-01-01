@@ -135,7 +135,7 @@ test('a reached limit can be lowered but not raised or removed', () => {
 test('sessions ask on every site that is on, and leave the others alone', () => {
   const settings = { feedModes: { ...DEFAULT_SETTINGS.feedModes, youtube: 'calm', x: 'ask', reddit: 'off' } };
   const during = siteModes(makeState({ session: {}, settings }), NOON);
-  assert.deepEqual([during.youtube, during.x, during.reddit, during.tiktok], ['ask', 'ask', 'off', 'off']);
+  assert.deepEqual([during.youtube, during.x, during.reddit, during.tiktok], ['ask', 'ask', 'off', 'ask']);
   assert.equal(siteModes(makeState({ settings }), NOON).youtube, 'calm');
   assert.equal(siteModes(makeState({ session: {}, settings: { ...settings, askInSessions: false } }), NOON).youtube, 'calm');
 });

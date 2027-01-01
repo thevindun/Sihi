@@ -14,7 +14,7 @@ const PAGES = {
   facebook: [['/', '/home.php', '/reel/', '/watch/'], ['/messages/', '/events/', '/groups/123', '/reel/123']],
   tiktok: [['/', '/en/', '/foryou', '/explore', '/following'], ['/search', '/messages', '/@nasa', '/@nasa/video/1']],
   threads: [['/', '/for_you'], ['/search', '/activity', '/@nasa']],
-  linkedin: [['/', '/feed/'], ['/feed/update/urn:li:activity:1/', '/jobs/', '/messaging/', '/in/someone/']],
+  linkedin: [['/feed/', '/feed'], ['/feed/update/urn:li:activity:1/', '/jobs/', '/messaging/', '/in/someone/']],
   bluesky: [['/'], ['/search', '/messages', '/profile/nasa']],
   pinterest: [['/', '/ideas/'], ['/search/pins/', '/pin/1/']],
   tumblr: [['/', '/dashboard', '/explore/trending'], ['/search/tea', '/nasa']],
@@ -54,6 +54,5 @@ test('sites are found by exact address', () => {
 
 test('the manifest lists exactly the sites in sites.js', () => {
   const manifest = JSON.parse(readFileSync(new URL('../../extension/manifest.json', import.meta.url)));
-  assert.deepEqual(manifest.host_permissions, SITES.filter(({ included }) => included).flatMap(matchesOf));
-  assert.deepEqual(manifest.optional_host_permissions, SITES.filter(({ included }) => !included).flatMap(matchesOf));
+  assert.deepEqual(manifest.host_permissions, SITES.flatMap(matchesOf));
 });
